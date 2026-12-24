@@ -414,7 +414,7 @@ applyCrop.onclick=async()=>{
     finally {applyCrop.disabled=false}
 };
 
-const defaults={style:'solid',colors:['#55d66b','#65acff','#e5a945']};
+const defaults={icons:['solid','solid','solid'],colors:['#55d66b','#65acff','#e5a945']};
 const modes=['По ключам','Всегда в контексте','Векторная активация'];
 const shapes={
     circle:'M12 4a8 8 0 1 0 .01 0Z',
@@ -424,18 +424,30 @@ const shapes={
     star:'M12 2l3.2 6.5 7.2 1-5.2 5.1 1.2 7.2-6.4-3.4-6.4 3.4 1.2-7.2-5.2-5.1 7.2-1Z',
     heart:'M12 21 3.5 12C-2 5 7 0 12 6 17 0 26 5 20.5 12Z',
 };
+const symbols={
+    solid:['circle',true,'Кружок'], ring:['circle',false,'Кольцо'],
+    key:['key',false,'Ключ'], pin:['pin',false,'Булавка'],
+    infinity:['infinity',false,'Бесконечность'],
+    star:['star',false,'Контурная звезда'], starFill:['star',true,'Закрашенная звезда'],
+    heart:['heart',false,'Контурное сердце'], heartFill:['heart',true,'Закрашенное сердце'],
+};
+const legacyPairs={
+    circleRing:['solid','ring'], ringCircle:['ring','solid'],
+    pin:['key','pin'], infinity:['key','infinity'],
+    star:['star','starFill'], heart:['heart','heartFill'],
+};
 let appearance=defaults;
 function normalizeAppearance(value) {
     return {
-        style:[...symbolStyle.options].some(o=>o.value===value?.style)?value.style:defaults.style,
+        icons:defaults.icons.map((fallback,i)=>{
+            const key=value?.icons?.[i] ?? legacyPairs[value?.style]?.[i];
+            return Object.hasOwn(symbols,key)?key:fallback;
+        }),
         colors:defaults.colors.map((color,i)=>/^#[0-9a-f]{6}$/i.test(value?.colors?.[i])?value.colors[i]:color),
     };
 }
 function indicator(mode,settings=appearance) {
-    const style=mode===2?'solid':settings.style;
-    const shape=['pin','infinity'].includes(style)?(mode?style:'key')
-        :['star','heart'].includes(style)?style:'circle';
-    const filled=style==='solid'||(style==='circleRing'?!mode:!!mode && !['pin','infinity'].includes(style));
+    const [shape,filled]=symbols[settings.icons[mode]];
     const node=el('span');
     node.className='activation'+['',' blue',' vector'][mode];
     node.title=modes[mode];
@@ -445,24 +457,54 @@ function indicator(mode,settings=appearance) {
     node.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="'+(filled?'currentColor':'none')+'" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+(shape==='circle'?3:2.2)+'"><path d="'+shapes[shape]+'"/></svg>';
     return node;
 }
-const colorFields=modes.map(label=>{
-    const row=el('label'), field=el('input');
+const rows=modes.map((label,i)=>{
+    const row=el('div'), head=el('div'), field=el('input'), choices=el('div');
+    row.className='symbolRow';
+    head.className='row';
     field.type='color';
-    field.title=label;
-    row.append(el('span'),label,field);
+    field.title='Цвет · '+label;
+    field.setAttribute('aria-label',field.title);
+    head.append(el('span'),label,field);
+    choices.className='choices';
+    choices.setAttribute('role','group');
+    choices.setAttribute('aria-label',label);
+    for(const [key,[,,name]] of Object.entries(symbols)){
+        const button=el('button');
+        button.type='button';
+        button.title=name;
+        button.dataset.icon=key;
+        button.setAttribute('aria-label',name);
+        button.onclick=()=>{row.dataset.selected=key;previewSymbols()};
+        choices.append(button);
+    }
+    row.append(head,choices);
     samples.append(row);
-    return field;
+    return {row,head,field,choices};
 });
 function readAppearance(){
-    return {style:symbolStyle.value,colors:colorFields.map(field=>field.value)};
+    return {icons:rows.map(r=>r.row.dataset.selected),colors:rows.map(r=>r.field.value)};
 }
 function previewSymbols(){
     const settings=readAppearance();
-    colorFields.forEach((field,i)=>field.parentNode.firstChild.replaceWith(indicator(i,settings)));
+    rows.forEach(({head,choices},i)=>{
+        head.firstChild.replaceWith(indicator(i,settings));
+        for(const button of choices.children){
+            const key=button.dataset.icon;
+            button.setAttribute('aria-pressed',String(key===settings.icons[i]));
+            const icons=settings.icons.slice();
+            icons[i]=key;
+            const glyph=indicator(i,{...settings,icons});
+            glyph.removeAttribute('title');
+            glyph.setAttribute('aria-hidden','true');
+            button.replaceChildren(glyph);
+        }
+    });
 }
 function populateSymbols(value){
-    symbolStyle.value=value.style;
-    colorFields.forEach((field,i)=>field.value=value.colors[i]);
+    rows.forEach(({row,field},i)=>{
+        row.dataset.selected=value.icons[i];
+        field.value=value.colors[i];
+    });
     previewSymbols();
 }
 appearanceButton.onclick=()=>{populateSymbols(appearance);appearanceDialog.showModal()};
