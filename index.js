@@ -321,7 +321,7 @@ async function refresh(selected) {
             refresh();
         }
     };
-    frame.src=new URL('./editor.html?v=1.5.0&lang='+language(),import.meta.url).href;
+    frame.src=new URL('./editor.html?v=1.6.0&lang='+language(),import.meta.url).href;
     byId('world_popup_entries_list').before(frame);
 }
 

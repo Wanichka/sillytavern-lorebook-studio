@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><title>Lorebook Studio</title>
-<link rel="stylesheet" href="editor.css?v=1.5.0">
+<link rel="stylesheet" href="editor.css?v=1.6.0">
 <body>
 <dialog id="appearanceDialog" aria-labelledby="appearanceTitle">
 <form id="appearanceForm">
-<h3 id="appearanceTitle">Обозначения активации</h3>
+<h3 id="appearanceTitle">Оформление</h3>
 <label class="row" id="languageRow">Язык / Language
 <select id="uiLanguage"><option value="ru">Русский</option><option value="en">English</option></select>
 </label>
 
+<label class="row" id="layoutRow">Обложки записей<select id="artLayout"><option value="immersive">Иммерсивный</option><option value="classic">Классический</option><option value="compact">Компактный</option></select></label>
 <div id="samples"></div>
 <small>Для всех лорбуков этого аккаунта</small>
 <p><button type="button" id="resetSymbols">Сбросить</button>
@@ -58,11 +59,12 @@
 </p>
 </dialog>
 <dialog id=sendDlg>
-<h3>Перенести в другой лорбук</h3>
+<h3>В другой лорбук</h3>
 <select id=toBook>
 </select>
-<p>Запись переместится в выбранную книгу.</p>
+<p>При дублировании оригинал останется в этой книге.</p>
 <button onclick="sendDlg.close()">Отмена</button>
+<button id=copyBtn onclick="transfer(true)">Дублировать</button>
 <button id=sendBtn class=primary onclick="transfer()">Перенести</button>
 </dialog>
 <button id=burger onclick="side.classList.toggle('show')">Оглавление</button>
@@ -107,7 +109,7 @@
 <div class=row>
 <select id=cat aria-label="Категория" onchange="move(cur,+this.value)">
 </select>
-<button id=actions class=push onclick="targetBook()">Перенести</button>
+<button id=actions class=push onclick="targetBook()">В другой лорбук</button>
 <button aria-label="Дублировать запись" title="Дублировать запись" onclick="cloneEntry()">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">
 <path d="M8 8h13v13H8z M15 5V3H3v12h2"/>
@@ -119,12 +121,12 @@
 </svg>
 </button>
 </div>
-<div id=hero>
+<div id=entryHead><div id=hero>
 <button id=changeArt onclick="upload(false)">Изменить изображение</button>
 <button id=clearArt onclick="delete detailsFor(cur).image;delete detailsFor(cur).crop;save();show(cur)">Убрать</button>
 </div>
-<div class=row>
-<input id=entryName aria-label="Название" placeholder="Название записи" oninput="e().comment=this.value;tree();save()">
+<div id=headText><div class=row>
+<textarea rows=1 id=entryName aria-label="Название" placeholder="Название записи" oninput="e().comment=this.value;tree();save()"></textarea>
 <button class="push" id=powerBtn onclick="toggle(cur)">
 </button>
 <button class="muted" id=draft onclick="detailsFor(cur).draft=!detailsFor(cur).draft;statusLabel();tree();save()">
@@ -138,6 +140,7 @@
 <i class=blue>
 </i>Всегда в контексте</button>
 </div>
+</div></div>
 <div id=keyBox>
 <div class=label>Ключевые слова</div>
 <div class=box id=tags>
@@ -159,5 +162,5 @@
 </footer>
 </article>
 </main>
-<script src="editor.js?v=1.5.0"></script>
+<script src="editor.js?v=1.6.0"></script>
 </body></html>

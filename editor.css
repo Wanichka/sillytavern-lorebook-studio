@@ -93,7 +93,7 @@ section { overflow:auto; flex:1; padding:9px 5px 10px 20px }
 .chip:hover { background:#ad617744 }
 #kw { flex:1; min-width:135px; padding:5px }
 textarea.box { display:block; resize:vertical; height:calc(100dvh - 360px); min-height:185px; line-height:1.53; font-size:16px; padding:12px }
-#hero.has~textarea.box { height:max(195px,calc(100dvh - 590px)) }
+#page:not([data-layout=compact]) #entryHead:has(#hero.has)~textarea.box { height:max(195px,calc(100dvh - 590px)) }
 #advanced { border-top:1px solid var(--line); width:100%; margin-top:12px; padding:12px 0; text-align:left }
 footer { border-top:1px solid var(--line); padding:5px 12px }
 footer button { padding:3px 8px; font-size:13px }
@@ -157,3 +157,26 @@ span.activation,span.activation.blue,span.activation.vector { display:inline-fle
 
 #languageRow { justify-content:space-between }
 #uiLanguage { width:auto; margin:0; min-width:42% }
+
+#layoutRow{justify-content:space-between;margin:10px 0}
+#entryName{field-sizing:content;resize:none;overflow:hidden;overflow-wrap:anywhere;line-height:1.16;padding:2px;min-height:1.35em}
+#headText .row{flex-wrap:wrap}
+#headText button{white-space:nowrap}
+#page[data-layout=compact] #hero{display:none}
+#entryHead{margin-top:10px}
+#page[data-layout=immersive] #entryHead:has(.has){display:grid;grid-template-columns:minmax(0,1fr);isolation:isolate}
+#page[data-layout=immersive] #hero.has{grid-area:1/1;height:auto;min-height:clamp(290px,34vh,410px);margin:0;border-radius:12px 12px 0 0;align-items:flex-start;position:relative;mask-image:linear-gradient(black 88%,transparent)}
+#page[data-layout=immersive] #hero.has:before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 65%,#06070bcc 82%,#06070bf5)}
+#page[data-layout=immersive] .has+#headText{grid-area:1/1;align-self:end;position:relative;padding:0 15px 14px;min-width:0;color:white;text-shadow:0 1px 5px black;pointer-events:none;margin-top:100px}
+#page[data-layout=immersive] .has+#headText :is(button,textarea){pointer-events:auto;color:white;text-shadow:0 1px 4px #000,0 0 8px #000;opacity:1}
+#page[data-layout=immersive] .has+#headText button{background:#12151ad9}
+#page[data-layout=immersive] .has+#headText button.on{border-color:var(--accent);background:#383531ed}
+#page[data-layout=immersive] .has+#headText textarea:focus{background:#111a;border-radius:6px}
+#page[data-layout=immersive] #hero.has button{position:relative;font-size:0;width:32px;height:32px;padding:0;transition:opacity .15s}
+#page[data-layout=immersive] .has #changeArt:before{content:'✎';font-size:20px}
+#page[data-layout=immersive] .has #clearArt:before{content:'×';font-size:21px}
+@media(hover:hover){#page[data-layout=immersive] #entryHead:not(:hover):not(:focus-within) .has button{opacity:0}}
+@supports not (field-sizing:content){#entryName{height:3.7em;overflow:auto}}
+
+#page[data-layout=immersive] .has+#headText #entryName{text-shadow:0 1px 3px #000,0 0 6px #000,0 0 12px #000}
+#page[data-layout=immersive] .has+#headText .switch button:hover{border-color:currentColor}

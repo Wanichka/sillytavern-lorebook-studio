@@ -2,7 +2,8 @@
 const language=new URLSearchParams(location.search).get('lang')==='en'?'en':'ru';
 document.documentElement.lang=language;
 const english={
-    "Обозначения активации": "Activation icons",
+    'Обложки записей':'Entry covers','Иммерсивный':'Immersive','Классический':'Classic','Компактный':'Compact',
+    "Оформление": "Appearance",
     "Для всех лорбуков этого аккаунта": "Applies to all lorebooks in this account",
     "Сбросить": "Reset",
     "Отмена": "Cancel",
@@ -21,8 +22,10 @@ const english={
     "Создать": "Create",
     "Удалить эту запись?": "Delete this entry?",
     "Удалить": "Delete",
-    "Перенести в другой лорбук": "Move to another lorebook",
-    "Запись переместится в выбранную книгу.": "The entry will move to the selected book.",
+    "В другой лорбук": "To another lorebook",
+    "При дублировании оригинал останется в этой книге.": "Duplicating keeps the original in this book.",
+    "Дублировать": "Duplicate",
+    "Ошибка копирования": "Copy failed",
     "Перенести": "Move",
     "Оглавление": "Contents",
     "Выбрать или кадрировать обложку": "Choose or crop cover",
@@ -124,6 +127,7 @@ const options = () => groups.map((g,i) => new Option(groupLabel(g),i));
 window.initStudio = (api, world, selected) => {
     bridge = api;
     appearance = normalizeAppearance(api.appearance());
+    page.dataset.layout=appearance.layout;
     entries = world.entries;
     meta = world.lorebookStudio ??= {};
     meta.items ??= {};
@@ -335,18 +339,24 @@ function show(id){
 }
 function targetBook(){
     toBook.replaceChildren(...bridge.books().map(b=>new Option(b,b)));
-    sendBtn.disabled=!toBook.length;
+    copyBtn.textContent=tr('Дублировать');
+    copyBtn.disabled=sendBtn.disabled=!toBook.length;
     sendBtn.textContent=toBook.length?tr('Перенести'):tr('Нет другой книги');
     sendDlg.showModal();
 }
-async function transfer(){
+async function transfer(copyOnly=false){
+    if(sendBtn.disabled || !toBook.value) return;
+    const id=cur;
+    copyBtn.disabled=toBook.disabled=true;
     sendBtn.disabled=true;
     try {
         await bridge.copyTo(toBook.value,e(),meta.items[cur]);
-        sendDlg.close();removeCurrent();
+        sendDlg.close();
+        if(copyOnly || id!==cur) return;
+        removeCurrent();
         await bridge.flush();
-    } catch {sendBtn.textContent=tr('Ошибка переноса')}
-    finally {sendBtn.disabled=false}
+    } catch {if(copyOnly) copyBtn.textContent=tr('Ошибка копирования'); else sendBtn.textContent=tr('Ошибка переноса')}
+    finally {copyBtn.disabled=toBook.disabled=sendBtn.disabled=false}
 }
 
 let editing;
@@ -437,6 +447,10 @@ async function displayImage(node,key,crop) {
         hero.classList.toggle('has',!!img);
         changeArt.textContent=img?tr('Изменить'):tr('Добавить изображение');
     }
+    if(node===hero){
+        changeArt.title=changeArt.textContent;
+        clearArt.title=clearArt.textContent;
+    }
     if(img) installImage(node,img,crop);
 }
 
@@ -476,7 +490,7 @@ function preview(book,id,img,file,crop){
     draftImage={book,id,img,file};
     cropTitle.textContent=book?tr('Обложка лорбука'):tr('Изображение записи');
     if(!cropDialog.open) cropDialog.showModal();
-    const ratio=book?cover.clientWidth/cover.clientHeight:hero.clientWidth/(hero.classList.contains('has')?hero.clientHeight:Math.max(145,Math.min(255,innerHeight*.22)));
+    const ratio=book?cover.clientWidth/cover.clientHeight:hero.clientWidth/(hero.classList.contains('has')?hero.clientHeight:page.dataset.layout==='immersive'?Math.max(290,Math.min(410,innerHeight*.34)):Math.max(145,Math.min(255,innerHeight*.22)));
     cropView.style.aspectRatio=String(ratio);
     cropView.style.width=Math.min(book?310:620,Math.max(120,innerHeight-230)*ratio)+'px';
     installImage(cropView,img,crop);
@@ -551,6 +565,7 @@ const legacyPairs={
 let appearance=defaults;
 function normalizeAppearance(value) {
     return {
+        layout:['classic','compact'].includes(value?.layout)?value.layout:'immersive',
         icons:defaults.icons.map((fallback,i)=>{
             const key=value?.icons?.[i] ?? legacyPairs[value?.style]?.[i];
             return Object.hasOwn(symbols,key)?key:fallback;
@@ -594,7 +609,7 @@ const rows=modes.map((label,i)=>{
     return {row,head,field,choices};
 });
 function readAppearance(){
-    return {icons:rows.map(r=>r.row.dataset.selected),colors:rows.map(r=>r.field.value)};
+    return {layout:artLayout.value,icons:rows.map(r=>r.row.dataset.selected),colors:rows.map(r=>r.field.value)};
 }
 function previewSymbols(){
     const settings=readAppearance();
@@ -619,7 +634,7 @@ function populateSymbols(value){
     });
     previewSymbols();
 }
-appearanceButton.onclick=()=>{uiLanguage.value=language;populateSymbols(appearance);appearanceDialog.showModal()};
+appearanceButton.onclick=()=>{artLayout.value=appearance.layout;uiLanguage.value=language;populateSymbols(appearance);appearanceDialog.showModal()};
 appearanceForm.oninput=previewSymbols;
 resetSymbols.onclick=()=>populateSymbols(defaults);
 appearanceForm.onsubmit=event=>{
@@ -627,6 +642,7 @@ appearanceForm.onsubmit=event=>{
     const settings=readAppearance();
     bridge.setAppearance(settings);
     appearance=settings;
+    page.dataset.layout=settings.layout;
     tree();
     if(e()) renderMode();
     appearanceDialog.close();
