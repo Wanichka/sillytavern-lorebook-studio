@@ -1,7 +1,26 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><title>Lorebook Studio</title>
-<link rel="stylesheet" href="editor.css?v=1.2.1">
+<link rel="stylesheet" href="editor.css?v=1.3.0">
 <body>
+<dialog id="appearanceDialog" aria-labelledby="appearanceTitle">
+<form id="appearanceForm">
+<h3 id="appearanceTitle">Обозначения активации</h3>
+<label>Стиль значков<select id="symbolStyle">
+<option value="solid">Закрашенные кружочки</option>
+<option value="circleRing">Кружок и кольцо</option>
+<option value="pin">Ключ и булавка</option>
+<option value="infinity">Ключ и бесконечность</option>
+<option value="ringCircle">Кольцо и кружок</option>
+<option value="star">Звёздочки</option>
+<option value="heart">Сердечки</option>
+</select></label>
+<div id="samples"></div>
+<small>Для всех лорбуков этого аккаунта</small>
+<p><button type="button" id="resetSymbols">Сбросить</button>
+<button type="button" onclick="appearanceDialog.close()">Отмена</button>
+<button class="primary">Сохранить</button></p>
+</form>
+</dialog>
 <dialog id="categoryDialog">
     <form id="categoryForm">
         <h3>Категория</h3>
@@ -58,10 +77,12 @@
 <button id=cover title="Выбрать или кадрировать обложку" onclick="upload(true)">
 </button>
 <div>
-<h2>
+<h2 class="bookHeading">
 <span id=bookName>
 </span>
-</h2>
+<button id="appearanceButton" aria-label="Внешний вид" title="Внешний вид">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 2h4l.6 2.7 2 .9 2.4-1.3 2.8 3.8-2 2 .2 2.6 2 1.8-2.2 4-2.9-.7-2 1.4L14 22h-4l-.9-2.8-2-1.4-2.9.7-2.2-4 2-1.8.2-2.6-2-2L5 4.3l2.4 1.3 2-.9Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+</button></h2>
 <input id=desc placeholder="Добавить описание" aria-label="Описание книги" oninput="meta.desc=this.value;save()">
 <br>
 <small id=stats>
@@ -143,5 +164,5 @@
 </footer>
 </article>
 </main>
-<script src="editor.js?v=1.2.1"></script>
+<script src="editor.js?v=1.3.0"></script>
 </body></html>

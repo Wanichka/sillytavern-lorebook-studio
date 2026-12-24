@@ -166,6 +166,13 @@ function connect(name,world,frame) {
     }
     const api={
         name, frame, change, flush, image, put,
+        appearance() {
+            try { return JSON.parse(context().accountStorage.getItem('lorebookStudio.appearance')) }
+            catch { return null }
+        },
+        setAppearance(value) {
+            context().accountStorage.setItem('lorebookStudio.appearance',JSON.stringify(value));
+        },
         dirty:()=>revision!==saved,
         tokens:text=>context().getTokenCountAsync(text),
         books:()=>names().filter(x=>x!==name),
@@ -283,7 +290,7 @@ async function refresh(selected) {
             refresh();
         }
     };
-    frame.src=new URL('./editor.html?v=1.2.1',import.meta.url).href;
+    frame.src=new URL('./editor.html?v=1.3.0',import.meta.url).href;
     byId('world_popup_entries_list').before(frame);
 }
 

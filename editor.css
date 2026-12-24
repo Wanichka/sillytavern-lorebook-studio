@@ -137,3 +137,14 @@ dialog p { flex-wrap:wrap }
 
 footer {flex-wrap:wrap}
 #copyOld {font-size:12px;opacity:.85}
+
+.bookHeading { display:flex; align-items:center; gap:5px }
+#bookName { min-width:0 }
+#appearanceButton { display:flex; padding:5px; flex:none; opacity:.8; margin-left:auto }
+#appearanceDialog { width:min(400px,94vw) }
+#samples { margin:14px 0 }
+#samples label { display:flex; align-items:center; gap:9px; padding:6px; border-bottom:1px solid var(--line) }
+#samples input { margin-left:auto; width:45px; height:30px; cursor:pointer; padding:0 }
+#resetSymbols { margin-right:auto }
+span.activation,span.activation.blue,span.activation.vector { display:inline-flex; width:15px; height:15px; background:none; box-shadow:none; vertical-align:middle; flex:none }
+.switch span.activation { margin-right:7px }

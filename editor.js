@@ -11,6 +11,7 @@ const options = () => groups.map((g,i) => new Option(g.name,i));
 
 window.initStudio = (api, world, selected) => {
     bridge = api;
+    appearance = normalizeAppearance(api.appearance());
     entries = world.entries;
     meta = world.lorebookStudio ??= {};
     meta.items ??= {};
@@ -94,11 +95,7 @@ function tree() {
         for (const id of ids) {
             const x=entries[id], b=el('button'), sw=el('button');
             b.textContent=(x.comment || 'Без названия')+(meta.items[id]?.draft?' · черновик':'');
-            const dot=el('i');
-            dot.className='activation '+(x.constant?'blue':x.vectorized?'vector':'');
-            dot.title=x.constant?'Всегда в контексте':x.vectorized?'Векторы':'По ключам';
-            dot.setAttribute('aria-label',dot.title);
-            b.prepend(dot);
+            b.prepend(indicator(x.constant?1:x.vectorized?2:0));
             if (id===cur) b.className='active';
             b.onclick=()=>show(id);
             sw.className='power';
@@ -187,7 +184,9 @@ function renderMode(){
     const v=e().constant;
     normal.classList.toggle('on',!v && !e().vectorized);
     normal.textContent=e().vectorized?'Векторы → по ключам':'По ключам';
-    normal.prepend(el('i'));
+    normal.prepend(indicator(e().vectorized?2:0));
+    always.querySelector('i,svg')?.remove();
+    always.prepend(indicator(1));
     always.classList.toggle('on',!!v);
     keyBox.hidden=!!v;
 }
@@ -414,4 +413,68 @@ applyCrop.onclick=async()=>{
         save();
     } catch {state.textContent='Не удалось сохранить изображение'}
     finally {applyCrop.disabled=false}
+};
+
+const defaults={style:'solid',colors:['#55d66b','#65acff','#e5a945']};
+const modes=['По ключам','Всегда в контексте','Векторная активация'];
+const shapes={
+    circle:'M12 4a8 8 0 1 0 .01 0Z',
+    key:'M15.5 2a6.5 6.5 0 1 1-2.8 12.35L10 17H7v3H3v-4l6.65-6.65A6.5 6.5 0 0 1 15.5 2ZM17 7h.1',
+    pin:'M14 2l8 8m-9-6-5 5-4 1 10 10 1-4 5-5M9 15l-7 7',
+    infinity:'M12 12C8 5 2 5 2 12S8 19 12 12 22 5 22 12 16 19 12 12Z',
+    star:'M12 2l3.2 6.5 7.2 1-5.2 5.1 1.2 7.2-6.4-3.4-6.4 3.4 1.2-7.2-5.2-5.1 7.2-1Z',
+    heart:'M12 21 3.5 12C-2 5 7 0 12 6 17 0 26 5 20.5 12Z',
+};
+let appearance=defaults;
+function normalizeAppearance(value) {
+    return {
+        style:[...symbolStyle.options].some(o=>o.value===value?.style)?value.style:defaults.style,
+        colors:defaults.colors.map((color,i)=>/^#[0-9a-f]{6}$/i.test(value?.colors?.[i])?value.colors[i]:color),
+    };
+}
+function indicator(mode,settings=appearance) {
+    const style=mode===2?'solid':settings.style;
+    const shape=['pin','infinity'].includes(style)?(mode?style:'key')
+        :['star','heart'].includes(style)?style:'circle';
+    const filled=style==='solid'||(style==='circleRing'?!mode:!!mode && !['pin','infinity'].includes(style));
+    const node=el('span');
+    node.className='activation'+['',' blue',' vector'][mode];
+    node.title=modes[mode];
+    node.setAttribute('role','img');
+    node.setAttribute('aria-label',node.title);
+    node.style.color=settings.colors[mode];
+    node.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="'+(filled?'currentColor':'none')+'" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+(shape==='circle'?3:2.2)+'"><path d="'+shapes[shape]+'"/></svg>';
+    return node;
+}
+const colorFields=modes.map(label=>{
+    const row=el('label'), field=el('input');
+    field.type='color';
+    field.title=label;
+    row.append(el('span'),label,field);
+    samples.append(row);
+    return field;
+});
+function readAppearance(){
+    return {style:symbolStyle.value,colors:colorFields.map(field=>field.value)};
+}
+function previewSymbols(){
+    const settings=readAppearance();
+    colorFields.forEach((field,i)=>field.parentNode.firstChild.replaceWith(indicator(i,settings)));
+}
+function populateSymbols(value){
+    symbolStyle.value=value.style;
+    colorFields.forEach((field,i)=>field.value=value.colors[i]);
+    previewSymbols();
+}
+appearanceButton.onclick=()=>{populateSymbols(appearance);appearanceDialog.showModal()};
+appearanceForm.oninput=previewSymbols;
+resetSymbols.onclick=()=>populateSymbols(defaults);
+appearanceForm.onsubmit=event=>{
+    event.preventDefault();
+    const settings=readAppearance();
+    bridge.setAppearance(settings);
+    appearance=settings;
+    tree();
+    if(e()) renderMode();
+    appearanceDialog.close();
 };
