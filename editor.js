@@ -185,8 +185,7 @@ function renderMode(){
     normal.classList.toggle('on',!v && !e().vectorized);
     normal.textContent=e().vectorized?'Векторы → по ключам':'По ключам';
     normal.prepend(indicator(e().vectorized?2:0));
-    always.querySelector('i,svg')?.remove();
-    always.prepend(indicator(1));
+    always.replaceChildren(indicator(1), 'Всегда в контексте');
     always.classList.toggle('on',!!v);
     keyBox.hidden=!!v;
 }
