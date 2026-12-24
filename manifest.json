@@ -1,0 +1,11 @@
+{
+  "display_name": "Lorebook Studio",
+  "loading_order": 100,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "author": "Wanichka",
+  "version": "1.0.0",
+  "homePage": "https://github.com/Wanichka/sillytavern-lorebook-studio",
+  "auto_update": false
+}
