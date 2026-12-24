@@ -57,7 +57,12 @@ details[open]>summary:before { transform:rotate(45deg) }
 summary span { margin-left:auto; font-size:13px; opacity:.8 }
 .drop { outline:1px dashed var(--accent) }
 nav button { display:flex; align-items:center; text-align:left; width:100%; gap:8px; padding:6px 8px 6px 19px; min-height:32px; overflow-wrap:anywhere }
-.active,.active:hover,.switch button.on { background:var(--highlight); border-color:var(--accent) }
+nav button.active,nav button.active:hover {
+    background:color-mix(in srgb,var(--accent) 23%,transparent);
+    box-shadow:inset 3px 0 color-mix(in srgb,var(--accent) 70%,currentColor);
+}
+nav button:not(.active):not(.power):hover { background:var(--surface) }
+.switch button.on { background:var(--highlight); border-color:var(--accent) }
 nav button.power {
     flex:none; width:27px; height:14px; min-height:14px; padding:2px;
     margin-left:auto; background:var(--accent); justify-content:flex-end;
