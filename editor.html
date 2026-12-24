@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><title>Lorebook Studio</title>
-<link rel="stylesheet" href="editor.css?v=1.1.0">
+<link rel="stylesheet" href="editor.css?v=1.2.0">
 <body>
 <dialog id="categoryDialog">
     <form id="categoryForm">
@@ -136,11 +136,12 @@
 <button id=advanced onclick="bridge.advanced(cur)">Расширенные настройки ›</button>
 </section>
 <footer>
+<button hidden id="copyOld">Копировать старые картинки на диск</button>
 <small id=state>
 </small>
 <button class=push onclick="bridge.flush()">Сохранить</button>
 </footer>
 </article>
 </main>
-<script src="editor.js?v=1.1.0"></script>
+<script src="editor.js?v=1.2.0"></script>
 </body></html>

@@ -11,33 +11,87 @@ const json = JSON.stringify;
 let session, enabled = false, generation = 0;
 const images = new Map();
 
-function imageStore(key, file) {
-    return new Promise((resolve,reject) => {
-        const open = indexedDB.open('LorebookStudioImages',1);
-        open.onupgradeneeded = () => open.result.createObjectStore('images');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-            const db=open.result;
-            const tx=db.transaction('images',file?'readwrite':'readonly');
+const folder='LorebookStudio';
+const legacyKey=/^\d+(?:-\d+){3}$/;
+const diskKey=/^\d+(?:-\d+){3}\.(?:png|jpg|webp)$/;
+const pathFor=file=>'/user/images/'+folder+'/'+file;
+const preference='lorebookStudio.enabled';
+
+function legacy(key) {
+    return new Promise((resolve,reject)=>{
+        const req=indexedDB.open('LorebookStudioImages');
+        req.onupgradeneeded=()=>req.transaction.abort();
+        req.onerror=()=>req.error?.name==='AbortError'?resolve([]):reject(req.error);
+        req.onsuccess=()=>{
+            const db=req.result;
+            const tx=db.transaction('images','readonly');
             const store=tx.objectStore('images');
-            const request=file?store.put(file,key):store.get(key);
+            const result=key?store.get(key):store.getAllKeys();
             tx.onabort=()=>{db.close();reject(tx.error)};
-            tx.oncomplete=()=>{db.close();resolve(request.result)};
+            tx.oncomplete=()=>{db.close();resolve(result.result)};
         };
     });
 }
+async function request(action,body) {
+    const response=await fetch('/api/images/'+action,{
+        method:'POST',headers:context().getRequestHeaders(),body:json(body),
+    });
+    if(!response.ok) throw Error('Не удалось записать изображение в Таверну');
+    return response.json();
+}
+async function put(file,key=crypto.getRandomValues(new Uint32Array(4)).join('-')) {
+    const format=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'})[file.type];
+    if(!format || !legacyKey.test(key)) throw Error('Неизвестный формат изображения');
+    const data=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result.split(',')[1]);
+        reader.onerror=()=>reject(reader.error);
+        reader.readAsDataURL(file);
+    });
+    const result=await request('upload',{ch_name:folder,filename:key,format,image:data});
+    const filename=key+'.'+format;
+    if(!result.path?.endsWith('/'+filename)) throw Error('Ошибка сохранения файла');
+    return filename;
+}
+let listing;
 async function image(key) {
-    if (!images.has(key)) {
-        const blob=await imageStore(key);
-        if (!blob) return '';
-        images.set(key,URL.createObjectURL(blob));
+    if(diskKey.test(key)) return pathFor(key);
+    if(!legacyKey.test(key)) return '';
+    try {
+        listing??=request('list',{folder});
+        const found=(await listing).find(x=>diskKey.test(x)&&x.startsWith(key+'.'));
+        if(found) return pathFor(found);
+    } catch {listing=null}
+    if(!images.has(key)) {
+        const file=await legacy(key);
+        if(!file?.size) return '';
+        images.set(key,URL.createObjectURL(file));
     }
     return images.get(key);
 }
-async function put(file) {
-    const key=crypto.getRandomValues(new Uint32Array(4)).join('-');
-    await imageStore(key,file);
-    return key;
+async function copyLegacy(button) {
+    const keys=(await legacy()).filter(k=>legacyKey.test(k));
+    if(!keys.length || !confirm('Скопировать все изображения Studio из этого браузера в папку user/images/LorebookStudio текущего аккаунта? Файлов: '+keys.length+'. В браузере останутся копии.')) return;
+    button.disabled=true;
+    try {
+        const files=await request('list',{folder});
+        let done=0;
+        for(const key of keys) {
+            button.textContent='Копирование '+(++done)+' / '+keys.length;
+            if(files.some(x=>diskKey.test(x)&&x.startsWith(key+'.'))) continue;
+            const file=await legacy(key);
+            if(file?.size) await put(file,key);
+        }
+        listing=null;
+        toastr.success('Изображения скопированы в user/images/LorebookStudio');
+    } catch(error) {toastr.error(error.message)}
+    finally {button.disabled=false;button.textContent='Копировать старые картинки на диск'}
+}
+
+// Property order is not a change to the book. Array order still matters.
+function canonical(value) {
+    return JSON.stringify(value,(_,v)=>v && typeof v==='object' && !Array.isArray(v)
+        ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v);
 }
 
 async function read(name) {
@@ -50,11 +104,11 @@ async function read(name) {
 
 // Check both sides of the native save. Never remove a source before the target is verified.
 async function write(name, snapshot, baseline) {
-    if(!names().includes(name) || json(await read(name))!==baseline)
+    if(!names().includes(name) || canonical(await read(name))!==canonical(JSON.parse(baseline)))
         throw Error('Книга изменилась вне Studio. Сохранение остановлено.');
     try {
         await saveWorldInfo(name,structuredClone(snapshot),true);
-        if(json(await read(name))!==json(snapshot)) throw Error('Сервер не подтвердил сохранение');
+        if(canonical(await read(name))!==canonical(snapshot)) throw Error('Сервер не подтвердил сохранение');
     } catch (error) {
         worldInfoCache.delete(name);
         throw error;
@@ -84,7 +138,7 @@ function connect(name,world,frame) {
     }
     async function flush() {
         clearTimeout(timer);
-        if(pending) await pending;
+        if(pending) {await pending;return flush()}
         if(saved===revision) return;
         const rev=revision;
         const snapshot=structuredClone(world);
@@ -123,7 +177,7 @@ function connect(name,world,frame) {
         async copyTo(target,entry,info) {
             if(!api.books().includes(target)) throw Error('Выберите другую книгу');
             await flush();
-            const dest=await loadWorldInfo(target);
+            const dest=await read(target);
             const base=json(dest);
             const {uid}=createWorldInfoEntry(target,dest);
             dest.entries[uid]={...structuredClone(entry),uid,displayIndex:Object.keys(dest.entries).length-1};
@@ -199,7 +253,9 @@ async function refresh(selected) {
         if(name) await showWorldEditor(name);
         return;
     }
-    const world=await loadWorldInfo(name);
+    let world;
+    try {world=await read(name)}
+    catch(error) {toastr.error(error.message);enabled=false;return refresh()}
     if(ticket!==generation) return;
     if(!world?.entries) {
         enabled=false;
@@ -214,6 +270,11 @@ async function refresh(selected) {
         try {
             applyTheme(frame);
             session=connect(name,world,frame);
+            const copy=frame.contentDocument.getElementById('copyOld');
+            if(copy) {
+                copy.onclick=()=>copyLegacy(copy).catch(error=>toastr.error(error.message));
+                legacy().then(keys=>copy.hidden=!keys.length).catch(()=>{});
+            }
             frame.contentWindow.initStudio(session,world,selected);
         } catch(error) {
             console.error(error);
@@ -222,7 +283,7 @@ async function refresh(selected) {
             refresh();
         }
     };
-    frame.src=new URL('./editor.html?v=1.1.0',import.meta.url).href;
+    frame.src=new URL('./editor.html?v=1.2.0',import.meta.url).href;
     byId('world_popup_entries_list').before(frame);
 }
 
@@ -234,7 +295,13 @@ function install() {
     btn.className='menu_button interactable';
     btn.textContent='Lorebook Studio';
     host.querySelector('h3').parentElement.append(btn);
-    btn.onclick=()=>{enabled=!enabled;refresh()};
+    enabled=context().accountStorage.getItem(preference)!=='off';
+    btn.onclick=async()=>{
+        enabled=!enabled;
+        await refresh();
+        context().accountStorage.setItem(preference,enabled?'on':'off');
+    };
+    if(enabled) refresh();
     byId('world_popup_new').parentElement.classList.add('ls-original-tools');
     const style=document.createElement('style');
     style.textContent=`

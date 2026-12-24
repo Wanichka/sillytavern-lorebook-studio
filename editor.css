@@ -129,3 +129,6 @@ dialog p { flex-wrap:wrap }
 #cropDialog .row { margin-bottom:8px }
 #hero.has { background-repeat:no-repeat }
 #replaceImage { margin-right:auto }
+
+footer {flex-wrap:wrap}
+#copyOld {font-size:12px;opacity:.85}
