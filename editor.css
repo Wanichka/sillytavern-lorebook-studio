@@ -154,3 +154,6 @@ footer {flex-wrap:wrap}
 #resetSymbols { margin-right:auto }
 span.activation,span.activation.blue,span.activation.vector { display:inline-flex; width:15px; height:15px; background:none; box-shadow:none; vertical-align:middle; flex:none }
 .switch span.activation { margin-right:7px }
+
+#languageRow { justify-content:space-between }
+#uiLanguage { width:auto; margin:0; min-width:42% }

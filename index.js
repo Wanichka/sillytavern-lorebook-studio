@@ -5,6 +5,31 @@ import {
 
 const byId = id => document.getElementById(id);
 const context = () => SillyTavern.getContext();
+const languageKey='lorebookStudio.language';
+const language=()=>context().accountStorage.getItem(languageKey)==='en'?'en':'ru';
+const english={
+    "Не удалось записать изображение в Таверну": "Could not upload the image to SillyTavern",
+    "Неизвестный формат изображения": "Unsupported image format",
+    "Ошибка сохранения файла": "Could not save file",
+    "Скопировать все изображения Studio из этого браузера в папку user/images/LorebookStudio текущего аккаунта? Файлов: ": "Copy all Studio images from this browser to user/images/LorebookStudio in the current account? Files: ",
+    ". В браузере останутся копии.": ". Browser copies will be kept.",
+    "Копирование ": "Copying ",
+    "Изображения скопированы в user/images/LorebookStudio": "Images copied to user/images/LorebookStudio",
+    "Копировать старые картинки на диск": "Copy old images to disk",
+    "Ошибка чтения ": "Could not read ",
+    "Книга изменилась вне Studio. Сохранение остановлено.": "Book changed outside Studio. Saving stopped.",
+    "Сервер не подтвердил сохранение": "Server did not confirm the save",
+    "Сохранение…": "Saving…",
+    "Сохранено": "Saved",
+    "Не сохранено": "Not saved",
+    "Есть изменения": "Unsaved changes",
+    "Выберите другую книгу": "Select another book",
+    "← Вернуться в Studio": "← Back to Studio",
+    "Штатный редактор": "Native editor",
+    "Не удалось открыть ": "Could not open ",
+    "Не удалось открыть Studio. Возвращаю штатный редактор.": "Could not open Studio. Returning to the native editor."
+};
+const tr=key=>language()==='en' ? english[key]??key : key;
 const names = () => context().getWorldInfoNames();
 const current = () => byId('world_editor_select').value === '' ? '' : names()[Number(byId('world_editor_select').value)];
 const json = JSON.stringify;
@@ -36,12 +61,12 @@ async function request(action,body) {
     const response=await fetch('/api/images/'+action,{
         method:'POST',headers:context().getRequestHeaders(),body:json(body),
     });
-    if(!response.ok) throw Error('Не удалось записать изображение в Таверну');
+    if(!response.ok) throw Error(tr('Не удалось записать изображение в Таверну'));
     return response.json();
 }
 async function put(file,key=crypto.getRandomValues(new Uint32Array(4)).join('-')) {
     const format=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'})[file.type];
-    if(!format || !legacyKey.test(key)) throw Error('Неизвестный формат изображения');
+    if(!format || !legacyKey.test(key)) throw Error(tr('Неизвестный формат изображения'));
     const data=await new Promise((resolve,reject)=>{
         const reader=new FileReader();
         reader.onload=()=>resolve(reader.result.split(',')[1]);
@@ -50,7 +75,7 @@ async function put(file,key=crypto.getRandomValues(new Uint32Array(4)).join('-')
     });
     const result=await request('upload',{ch_name:folder,filename:key,format,image:data});
     const filename=key+'.'+format;
-    if(!result.path?.endsWith('/'+filename)) throw Error('Ошибка сохранения файла');
+    if(!result.path?.endsWith('/'+filename)) throw Error(tr('Ошибка сохранения файла'));
     return filename;
 }
 let listing;
@@ -71,21 +96,21 @@ async function image(key) {
 }
 async function copyLegacy(button) {
     const keys=(await legacy()).filter(k=>legacyKey.test(k));
-    if(!keys.length || !confirm('Скопировать все изображения Studio из этого браузера в папку user/images/LorebookStudio текущего аккаунта? Файлов: '+keys.length+'. В браузере останутся копии.')) return;
+    if(!keys.length || !confirm(tr('Скопировать все изображения Studio из этого браузера в папку user/images/LorebookStudio текущего аккаунта? Файлов: ')+keys.length+tr('. В браузере останутся копии.'))) return;
     button.disabled=true;
     try {
         const files=await request('list',{folder});
         let done=0;
         for(const key of keys) {
-            button.textContent='Копирование '+(++done)+' / '+keys.length;
+            button.textContent=tr('Копирование ')+(++done)+' / '+keys.length;
             if(files.some(x=>diskKey.test(x)&&x.startsWith(key+'.'))) continue;
             const file=await legacy(key);
             if(file?.size) await put(file,key);
         }
         listing=null;
-        toastr.success('Изображения скопированы в user/images/LorebookStudio');
+        toastr.success(tr('Изображения скопированы в user/images/LorebookStudio'));
     } catch(error) {toastr.error(error.message)}
-    finally {button.disabled=false;button.textContent='Копировать старые картинки на диск'}
+    finally {button.disabled=false;button.textContent=tr('Копировать старые картинки на диск')}
 }
 
 // Property order is not a change to the book. Array order still matters.
@@ -98,17 +123,17 @@ async function read(name) {
     const response=await fetch('/api/worldinfo/get',{
         method:'POST', headers:context().getRequestHeaders(), body:json({name}),cache:'no-store',
     });
-    if(!response.ok) throw Error('Ошибка чтения '+name);
+    if(!response.ok) throw Error(tr('Ошибка чтения ')+name);
     return response.json();
 }
 
 // Check both sides of the native save. Never remove a source before the target is verified.
 async function write(name, snapshot, baseline) {
     if(!names().includes(name) || canonical(await read(name))!==canonical(JSON.parse(baseline)))
-        throw Error('Книга изменилась вне Studio. Сохранение остановлено.');
+        throw Error(tr('Книга изменилась вне Studio. Сохранение остановлено.'));
     try {
         await saveWorldInfo(name,structuredClone(snapshot),true);
-        if(canonical(await read(name))!==canonical(snapshot)) throw Error('Сервер не подтвердил сохранение');
+        if(canonical(await read(name))!==canonical(snapshot)) throw Error(tr('Сервер не подтвердил сохранение'));
     } catch (error) {
         worldInfoCache.delete(name);
         throw error;
@@ -144,14 +169,14 @@ function connect(name,world,frame) {
         const snapshot=structuredClone(world);
         syncOriginal(snapshot,JSON.parse(baseline));
         pending=(async()=>{
-            status('Сохранение…');
+            status(tr('Сохранение…'));
             await write(name,snapshot,baseline);
             if(snapshot.originalData) world.originalData=snapshot.originalData;
             baseline=json(snapshot);
             saved=rev;
-            status('Сохранено');
+            status(tr('Сохранено'));
         })().catch(error=>{
-            status('Не сохранено');
+            status(tr('Не сохранено'));
             toastr.error(error.message,'Lorebook Studio');
             throw error;
         }).finally(()=>{pending=null});
@@ -160,12 +185,18 @@ function connect(name,world,frame) {
     }
     function change() {
         revision++;
-        status('Есть изменения');
+        status(tr('Есть изменения'));
         clearTimeout(timer);
         timer=setTimeout(()=>flush().catch(()=>{}),500);
     }
     const api={
         name, frame, change, flush, image, put,
+        async switchLanguage(next,id) {
+            await flush();
+            if(session!==api) return;
+            context().accountStorage.setItem(languageKey,next==='en'?'en':'ru');
+            await refresh(id);
+        },
         appearance() {
             try { return JSON.parse(context().accountStorage.getItem('lorebookStudio.appearance')) }
             catch { return null }
@@ -182,7 +213,7 @@ function connect(name,world,frame) {
             delete world.entries[uid];
         },
         async copyTo(target,entry,info) {
-            if(!api.books().includes(target)) throw Error('Выберите другую книгу');
+            if(!api.books().includes(target)) throw Error(tr('Выберите другую книгу'));
             await flush();
             const dest=await read(target);
             const base=json(dest);
@@ -201,7 +232,7 @@ function connect(name,world,frame) {
             const pane=document.createElement('div');
             pane.id='ls-native';
             const back=document.createElement('button');
-            back.textContent='← Вернуться в Studio';
+            back.textContent=tr('← Вернуться в Studio');
             back.className='menu_button';
             back.style.width='auto';
             pane.append(back,block[0]);
@@ -254,7 +285,7 @@ async function refresh(selected) {
     for(const url of images.values()) URL.revokeObjectURL(url);
     images.clear();
     const name=current();
-    byId('ls-toggle').textContent=enabled?'Штатный редактор':'Lorebook Studio';
+    byId('ls-toggle').textContent=enabled?tr('Штатный редактор'):'Lorebook Studio';
     byId('WorldInfo').classList.toggle('ls-editing',!!(enabled&&name));
     if(!enabled || !name) {
         if(name) await showWorldEditor(name);
@@ -266,7 +297,7 @@ async function refresh(selected) {
     if(ticket!==generation) return;
     if(!world?.entries) {
         enabled=false;
-        toastr.error('Не удалось открыть '+name);
+        toastr.error(tr('Не удалось открыть ')+name);
         return refresh();
     }
     const frame=document.createElement('iframe');
@@ -285,12 +316,12 @@ async function refresh(selected) {
             frame.contentWindow.initStudio(session,world,selected);
         } catch(error) {
             console.error(error);
-            toastr.error('Не удалось открыть Studio. Возвращаю штатный редактор.');
+            toastr.error(tr('Не удалось открыть Studio. Возвращаю штатный редактор.'));
             enabled=false;
             refresh();
         }
     };
-    frame.src=new URL('./editor.html?v=1.4.0',import.meta.url).href;
+    frame.src=new URL('./editor.html?v=1.5.0&lang='+language(),import.meta.url).href;
     byId('world_popup_entries_list').before(frame);
 }
 

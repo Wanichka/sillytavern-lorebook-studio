@@ -1,4 +1,116 @@
 'use strict';
+const language=new URLSearchParams(location.search).get('lang')==='en'?'en':'ru';
+document.documentElement.lang=language;
+const english={
+    "Обозначения активации": "Activation icons",
+    "Для всех лорбуков этого аккаунта": "Applies to all lorebooks in this account",
+    "Сбросить": "Reset",
+    "Отмена": "Cancel",
+    "Сохранить": "Save",
+    "Категория": "Category",
+    "Название": "Name",
+    "Удалить…": "Delete…",
+    "Куда перенести записи": "Move entries to",
+    "Удалить категорию": "Delete category",
+    "Перетаскивайте изображение для выбора области": "Drag to frame the image",
+    "Масштаб": "Zoom",
+    "Перетащите изображение, чтобы выбрать область.": "Drag the image to adjust the crop.",
+    "Заменить": "Replace",
+    "Применить": "Apply",
+    "Новая запись": "New entry",
+    "Создать": "Create",
+    "Удалить эту запись?": "Delete this entry?",
+    "Удалить": "Delete",
+    "Перенести в другой лорбук": "Move to another lorebook",
+    "Запись переместится в выбранную книгу.": "The entry will move to the selected book.",
+    "Перенести": "Move",
+    "Оглавление": "Contents",
+    "Выбрать или кадрировать обложку": "Choose or crop cover",
+    "Внешний вид": "Appearance",
+    "Добавить описание": "Add a description",
+    "Описание книги": "Book description",
+    "Сумма содержимого всех записей, включая отключённые. Не расход текущего запроса.": "Total content of all entries, including disabled ones. Not the current prompt size.",
+    "Поиск по названию, ключам и тексту": "Search titles, keywords and content",
+    "Новая категория": "New category",
+    "Название категории": "Category name",
+    "В этой книге пока нет записей.": "No entries in this book yet.",
+    "Создать запись": "Create entry",
+    "Дублировать запись": "Duplicate entry",
+    "Удалить запись": "Delete entry",
+    "Изменить изображение": "Edit image",
+    "Убрать": "Remove",
+    "Название записи": "Entry title",
+    "По ключам": "Keywords",
+    "Всегда в контексте": "Always in context",
+    "Ключевые слова": "Keywords",
+    "Ключ + Enter": "Keyword + Enter",
+    "Содержание": "Content",
+    "Расширенные настройки ›": "Advanced settings ›",
+    "Копировать старые картинки на диск": "Copy old images to disk",
+    "Без категории": "Uncategorized",
+    "Токенов: …": "Tokens: …",
+    " ток.": " tokens",
+    "Токенов: ": "Tokens: ",
+    "Подсчёт недоступен": "Count unavailable",
+    "Записей: ": "Entries: ",
+    " · Категорий: ": " · Categories: ",
+    "Переименовать или удалить категорию": "Rename or delete category",
+    "Без названия": "Untitled",
+    " · черновик": " · draft",
+    "Включить": "Enable",
+    "Отключить": "Disable",
+    "Совпадений нет": "No matches",
+    " (копия)": " (copy)",
+    "Выключена": "Disabled",
+    "Включена": "Enabled",
+    "Черновик": "Draft",
+    "В черновики": "Mark as draft",
+    "Отметка для себя. Не влияет на активацию": "Personal label only. Does not affect activation.",
+    "Векторы → по ключам": "Vector → Keywords",
+    "Нет другой книги": "No other books",
+    "Ошибка переноса": "Move failed",
+    "Введите уникальное название": "Choose a unique name",
+    "Удалить «": "Delete «",
+    "Останется раздел «Без категории». Записи сохранятся.": "Entries will stay in Uncategorized.",
+    ". Перенести их в категорию:": ". Move them to:",
+    "Категория пуста.": "This category is empty.",
+    "Изображение недоступно": "Image unavailable",
+    "Обложка": "Cover",
+    "Изменить": "Edit",
+    "Добавить изображение": "Add image",
+    "Не удалось открыть изображение": "Could not open image",
+    "Обложка лорбука": "Book cover",
+    "Изображение записи": "Entry image",
+    "Не удалось сохранить изображение": "Could not save image",
+    "Векторная активация": "Vector activation",
+    "Кружок": "Solid circle",
+    "Кольцо": "Ring",
+    "Ключ": "Key",
+    "Булавка": "Pin",
+    "Бесконечность": "Infinity",
+    "Контурная звезда": "Outlined star",
+    "Закрашенная звезда": "Filled star",
+    "Контурное сердце": "Outlined heart",
+    "Закрашенное сердце": "Filled heart",
+    "Цвет · ": "Color · "
+};
+const tr=key=>language==='en'?english[key]??key:key;
+// Translate the static template before loading any user data.
+if(language==='en'){
+    const nodes=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    while(nodes.nextNode()){
+        const node=nodes.currentNode, key=node.data.trim();
+        if(Object.hasOwn(english,key)) node.data=node.data.replace(key,english[key]);
+    }
+    for(const node of document.querySelectorAll('[title],[placeholder],[aria-label]')){
+        for(const attr of ['title','placeholder','aria-label']){
+            const value=node.getAttribute(attr);
+            if(value) node.setAttribute(attr,tr(value));
+        }
+    }
+}
+const groupLabel=g=>g.name==='Без категории'?tr(g.name):g.name;
+
 // Native UIDs stay stable when a category changes or a filter hides entries.
 let bridge, meta, entries, groups, cur, drag, lastGroup;
 let opened = new Set([0,1]);
@@ -7,7 +119,7 @@ const e = () => entries[cur];
 const idx = id => groups.findIndex(g => g.ids.includes(id));
 const detailsFor = id => meta.items[id] ??= {};
 const save = () => bridge.change();
-const options = () => groups.map((g,i) => new Option(g.name,i));
+const options = () => groups.map((g,i) => new Option(groupLabel(g),i));
 
 window.initStudio = (api, world, selected) => {
     bridge = api;
@@ -38,7 +150,7 @@ function measure() {
     const texts = Object.values(entries).map(x => x.content || '');
     const current = e()?.content || '';
     for (const key of cache.keys()) if (!texts.includes(key)) cache.delete(key);
-    total.textContent = 'Токенов: …';
+    total.textContent = tr('Токенов: …');
     count.textContent = '…';
     async function tokens(text) {
         if (!text) return 0;
@@ -53,22 +165,22 @@ function measure() {
         try {
             const n = await tokens(current);
             if (rev !== revision) return;
-            count.textContent = n.toLocaleString('ru')+' ток.';
+            count.textContent = n.toLocaleString(language)+tr(' ток.');
             let sum = 0;
             for (const text of texts) {
                 if (rev !== revision) return;
                 sum += await tokens(text);
             }
-            if (rev === revision) total.textContent = 'Токенов: '+sum.toLocaleString('ru');
+            if (rev === revision) total.textContent = tr('Токенов: ')+sum.toLocaleString(language);
         } catch {
-            if (rev === revision) total.textContent = count.textContent = 'Подсчёт недоступен';
+            if (rev === revision) total.textContent = count.textContent = tr('Подсчёт недоступен');
         }
     },250);
 }
 
 function tree() {
     const term = q.value.trim().toLowerCase();
-    stats.textContent = 'Записей: '+Object.keys(entries).length+' · Категорий: '+groups.length;
+    stats.textContent = tr('Записей: ')+Object.keys(entries).length+tr(' · Категорий: ')+groups.length;
     list.replaceChildren();
     groups.forEach((g,j) => {
         const ids = g.ids.filter(id => {
@@ -77,13 +189,13 @@ function tree() {
         });
         if (term && !ids.length) return;
         const d=el('details'), s=el('summary'), num=el('span');
-        s.textContent=g.name;
+        s.textContent=groupLabel(g);
         num.textContent=ids.length;
         const edit=el('button');
         edit.className='categoryEdit';
         edit.textContent='⋯';
-        edit.title='Переименовать или удалить категорию';
-        edit.setAttribute('aria-label',edit.title+' «'+g.name+'»');
+        edit.title=tr('Переименовать или удалить категорию');
+        edit.setAttribute('aria-label',edit.title+' «'+groupLabel(g)+'»');
         edit.onclick=ev=>{ev.preventDefault();ev.stopPropagation();editGroup(j)};
         s.append(num,edit);
         d.append(s);
@@ -94,14 +206,14 @@ function tree() {
         d.ondrop=v=>{v.preventDefault();if(drag!=null) move(drag,j);drag=null};
         for (const id of ids) {
             const x=entries[id], b=el('button'), sw=el('button');
-            b.textContent=(x.comment || 'Без названия')+(meta.items[id]?.draft?' · черновик':'');
+            b.textContent=(x.comment || tr('Без названия'))+(meta.items[id]?.draft?tr(' · черновик'):'');
             b.prepend(indicator(x.constant?1:x.vectorized?2:0));
             if (id===cur) b.className='active';
             b.onclick=()=>show(id);
             sw.className='power';
             sw.setAttribute('role','switch');
             sw.setAttribute('aria-checked',String(!x.disable));
-            sw.title=x.disable?'Включить':'Отключить';
+            sw.title=x.disable?tr('Включить'):tr('Отключить');
             sw.onclick=v=>{v.stopPropagation();toggle(id)};
             if(x.disable) b.style.opacity='.6';
             b.append(sw);
@@ -112,7 +224,7 @@ function tree() {
         }
         list.append(d);
     });
-    if(!list.children.length) list.textContent='Совпадений нет';
+    if(!list.children.length) list.textContent=tr('Совпадений нет');
 }
 function categories() {
     cat.replaceChildren(...options());
@@ -148,7 +260,7 @@ function add(j,copy=false) {
     if(!fresh) return;
     const id=String(fresh.uid);
     if(copy) {
-        entries[id]={...structuredClone(e()),uid:fresh.uid,comment:e().comment+' (копия)'};
+        entries[id]={...structuredClone(e()),uid:fresh.uid,comment:e().comment+tr(' (копия)')};
         meta.items[id]=structuredClone(detailsFor(cur));
     } else meta.items[id]={draft:true};
     lastGroup=null;
@@ -170,10 +282,10 @@ function removeCurrent(){
 }
 function toggle(id){entries[id].disable=!entries[id].disable;statusLabel();tree();save()}
 function statusLabel(){
-    powerBtn.textContent=e().disable?'Выключена':'Включена';
+    powerBtn.textContent=e().disable?tr('Выключена'):tr('Включена');
     powerBtn.classList.toggle('off',!!e().disable);
-    draft.textContent=meta.items[cur]?.draft?'Черновик':'В черновики';
-    draft.title='Отметка для себя. Не влияет на активацию';
+    draft.textContent=meta.items[cur]?.draft?tr('Черновик'):tr('В черновики');
+    draft.title=tr('Отметка для себя. Не влияет на активацию');
 }
 function mode(v){
     e().constant=v;
@@ -183,9 +295,9 @@ function mode(v){
 function renderMode(){
     const v=e().constant;
     normal.classList.toggle('on',!v && !e().vectorized);
-    normal.textContent=e().vectorized?'Векторы → по ключам':'По ключам';
+    normal.textContent=e().vectorized?tr('Векторы → по ключам'):tr('По ключам');
     normal.prepend(indicator(e().vectorized?2:0));
-    always.replaceChildren(indicator(1), 'Всегда в контексте');
+    always.replaceChildren(indicator(1), tr('Всегда в контексте'));
     always.classList.toggle('on',!!v);
     keyBox.hidden=!!v;
 }
@@ -224,7 +336,7 @@ function show(id){
 function targetBook(){
     toBook.replaceChildren(...bridge.books().map(b=>new Option(b,b)));
     sendBtn.disabled=!toBook.length;
-    sendBtn.textContent=toBook.length?'Перенести':'Нет другой книги';
+    sendBtn.textContent=toBook.length?tr('Перенести'):tr('Нет другой книги');
     sendDlg.showModal();
 }
 async function transfer(){
@@ -233,7 +345,7 @@ async function transfer(){
         await bridge.copyTo(toBook.value,e(),meta.items[cur]);
         sendDlg.close();removeCurrent();
         await bridge.flush();
-    } catch {sendBtn.textContent='Ошибка переноса'}
+    } catch {sendBtn.textContent=tr('Ошибка переноса')}
     finally {sendBtn.disabled=false}
 }
 
@@ -250,22 +362,22 @@ categoryForm.onsubmit=event=>{
     event.preventDefault();
     const name=categoryName.value.trim();
     if(!name || groups.some((g,i)=>i!==editing && g.name.toLowerCase()===name.toLowerCase())){
-        categoryName.setCustomValidity('Введите уникальное название');
+        categoryName.setCustomValidity(tr('Введите уникальное название'));
         return categoryName.reportValidity();
     }
-    groups[editing].name=name;
+    if(name!==groupLabel(groups[editing])) groups[editing].name=name;
     categoryDialog.close();
     categories();tree();save();
 };
 deleteGroup.onclick=()=>{
     categoryDialog.close();
     const g=groups[editing];
-    dropTitle.textContent='Удалить «'+g.name+'»?';
+    dropTitle.textContent=tr('Удалить «')+groupLabel(g)+'»?';
     dropTarget.replaceChildren(...options().filter((_,i)=>i!==editing));
     dropTarget.hidden=!g.ids.length || groups.length===1;
     dropNote.textContent=groups.length===1
-        ? 'Останется раздел «Без категории». Записи сохранятся.'
-        : g.ids.length ? 'Записей: '+g.ids.length+'. Перенести их в категорию:' : 'Категория пуста.';
+        ? tr('Останется раздел «Без категории». Записи сохранятся.')
+        : g.ids.length ? tr('Записей: ')+g.ids.length+tr('. Перенести их в категорию:') : tr('Категория пуста.');
     dropDialog.showModal();
 };
 confirmDrop.onclick=()=>{
@@ -318,12 +430,12 @@ async function displayImage(node,key,crop) {
     try {
         const src=key && await bridge.image(key);
         if(src) img=await decode(src);
-    } catch { state.textContent='Изображение недоступно' }
+    } catch { state.textContent=tr('Изображение недоступно') }
     if(node.dataset.key!==(key||'')) return;
-    if(node===cover) cover.textContent=img?'':'Обложка';
+    if(node===cover) cover.textContent=img?'':tr('Обложка');
     else {
         hero.classList.toggle('has',!!img);
-        changeArt.textContent=img?'Изменить':'Добавить изображение';
+        changeArt.textContent=img?tr('Изменить'):tr('Добавить изображение');
     }
     if(img) installImage(node,img,crop);
 }
@@ -343,7 +455,7 @@ function chooseFile(book,id){
             preview(book,id,img,file);
         } catch {
             URL.revokeObjectURL(src);
-            state.textContent='Не удалось открыть изображение';
+            state.textContent=tr('Не удалось открыть изображение');
         }
     };
     input.click();
@@ -357,12 +469,12 @@ async function upload(book){
         if(!src) return chooseFile(book,id);
         const img=await decode(src);
         if(book || cur===id) preview(book,id,img,null,book?meta.coverCrop:meta.items[id]?.crop);
-    } catch {state.textContent='Не удалось открыть изображение'}
+    } catch {state.textContent=tr('Не удалось открыть изображение')}
 }
 function preview(book,id,img,file,crop){
     if(draftImage?.file) URL.revokeObjectURL(draftImage.img.src);
     draftImage={book,id,img,file};
-    cropTitle.textContent=book?'Обложка лорбука':'Изображение записи';
+    cropTitle.textContent=book?tr('Обложка лорбука'):tr('Изображение записи');
     if(!cropDialog.open) cropDialog.showModal();
     const ratio=book?cover.clientWidth/cover.clientHeight:hero.clientWidth/(hero.classList.contains('has')?hero.clientHeight:Math.max(145,Math.min(255,innerHeight*.22)));
     cropView.style.aspectRatio=String(ratio);
@@ -410,12 +522,12 @@ applyCrop.onclick=async()=>{
         }
         cropDialog.close();
         save();
-    } catch {state.textContent='Не удалось сохранить изображение'}
+    } catch {state.textContent=tr('Не удалось сохранить изображение')}
     finally {applyCrop.disabled=false}
 };
 
 const defaults={icons:['solid','solid','solid'],colors:['#55d66b','#65acff','#e5a945']};
-const modes=['По ключам','Всегда в контексте','Векторная активация'];
+const modes=[tr('По ключам'),tr('Всегда в контексте'),tr('Векторная активация')];
 const shapes={
     circle:'M12 4a8 8 0 1 0 .01 0Z',
     key:'M15.5 2a6.5 6.5 0 1 1-2.8 12.35L10 17H7v3H3v-4l6.65-6.65A6.5 6.5 0 0 1 15.5 2ZM17 7h.1',
@@ -425,11 +537,11 @@ const shapes={
     heart:'M12 21 3.5 12C-2 5 7 0 12 6 17 0 26 5 20.5 12Z',
 };
 const symbols={
-    solid:['circle',true,'Кружок'], ring:['circle',false,'Кольцо'],
-    key:['key',false,'Ключ'], pin:['pin',false,'Булавка'],
-    infinity:['infinity',false,'Бесконечность'],
-    star:['star',false,'Контурная звезда'], starFill:['star',true,'Закрашенная звезда'],
-    heart:['heart',false,'Контурное сердце'], heartFill:['heart',true,'Закрашенное сердце'],
+    solid:['circle',true,tr('Кружок')], ring:['circle',false,tr('Кольцо')],
+    key:['key',false,tr('Ключ')], pin:['pin',false,tr('Булавка')],
+    infinity:['infinity',false,tr('Бесконечность')],
+    star:['star',false,tr('Контурная звезда')], starFill:['star',true,tr('Закрашенная звезда')],
+    heart:['heart',false,tr('Контурное сердце')], heartFill:['heart',true,tr('Закрашенное сердце')],
 };
 const legacyPairs={
     circleRing:['solid','ring'], ringCircle:['ring','solid'],
@@ -462,7 +574,7 @@ const rows=modes.map((label,i)=>{
     row.className='symbolRow';
     head.className='row';
     field.type='color';
-    field.title='Цвет · '+label;
+    field.title=tr('Цвет · ')+label;
     field.setAttribute('aria-label',field.title);
     head.append(el('span'),label,field);
     choices.className='choices';
@@ -507,7 +619,7 @@ function populateSymbols(value){
     });
     previewSymbols();
 }
-appearanceButton.onclick=()=>{populateSymbols(appearance);appearanceDialog.showModal()};
+appearanceButton.onclick=()=>{uiLanguage.value=language;populateSymbols(appearance);appearanceDialog.showModal()};
 appearanceForm.oninput=previewSymbols;
 resetSymbols.onclick=()=>populateSymbols(defaults);
 appearanceForm.onsubmit=event=>{
@@ -518,4 +630,5 @@ appearanceForm.onsubmit=event=>{
     tree();
     if(e()) renderMode();
     appearanceDialog.close();
+    if(uiLanguage.value!==language) bridge.switchLanguage(uiLanguage.value,cur);
 };

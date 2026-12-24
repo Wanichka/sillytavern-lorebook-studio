@@ -1,0 +1,47 @@
+# Lorebook Studio
+
+[Русский](README.md) · **English**
+
+Edit lorebooks inside SillyTavern’s **World Info** panel. Browse categories, search entries, crop covers and track token counts as you write.
+
+![Editing a sample lorebook in English](screenshots/studio-en.png)
+
+## Language and icons
+
+Click the gear next to the book title. Under **Язык / Language**, choose **English** and click **Сохранить** (Save). Studio defaults to Russian and remembers your choice across all books in your account. Your entries and category names stay as written. Native World Info controls and advanced settings follow SillyTavern’s language.
+
+Choose a separate icon and color for each activation mode. To restore solid circles, click **Reset**, then **Save**.
+
+<img src="screenshots/settings-en.png" alt="Language, activation icons and colors" width="400">
+
+## Installation
+
+1. Open Extensions in SillyTavern and select **Install extension**.
+2. Paste https://github.com/Wanichka/sillytavern-lorebook-studio
+3. Reload the page, open World Info and select a book. If you previously switched to the native editor, click **Lorebook Studio**.
+
+You can switch back to the native editor at any time. Studio remembers your preference. The standard book controls remain available in the top toolbar. Try a duplicate book on your first run.
+
+## Editing
+
+- Choose a category when creating an entry. Drag entries between categories or use the category selector. Existing entries start in the uncategorized section.
+- Use **⋯** by the category count to rename or delete a category. Choose where to move its entries when prompted. Deleting the only category resets it to the uncategorized section.
+- Search titles, keywords and content. Separate keywords with commas or press Enter.
+- Hover over an icon to see its activation mode. By default, green means keywords, blue means always in context and orange means vector activation. The switch enables or disables an entry. Marking it as a draft does not disable it.
+- Click the book cover or edit an entry banner to zoom and drag the image within the frame. Applying a crop keeps the original available.
+- Advanced settings open the native World Info form. SillyTavern saves changes made there.
+- **Move** saves and verifies the destination copy first. If saving the source book then fails, check both books for duplicates.
+
+## Token counts
+
+The total next to the cover includes the content of every entry, including drafts and disabled entries. Studio calls `getTokenCountAsync` for each entry. Titles, keys, images and styling are excluded. Actual prompt usage depends on activation, limits, macros and formatting. Reopen the book after switching tokenizers.
+
+## Saving and backups
+
+Studio autosaves changes directly to World Info. Wait for **Saved** before closing the tab. If another tab changes the book, saving stops. Copy your pending edits before reloading.
+
+The book-level `lorebookStudio` field stores the description, categories, statuses and image references. New images go to the current account’s `user/images/LorebookStudio` folder on the SillyTavern server. JSON exports contain references only. Back up the image files separately.
+
+To migrate old images, use the copy button at the bottom of Studio in the original browser at the same server address. This copies all legacy Studio images for that address, including unused ones, and keeps the browser copies.
+
+Studio relies on World Info modules and markup. If a SillyTavern update breaks compatibility, disable Studio in Extensions.
