@@ -24,7 +24,7 @@ window.initStudio = (api, world, selected) => {
     }
     bookName.textContent = api.name;
     desc.value = meta.desc || '';
-    displayImage(cover,meta.cover);
+    displayImage(cover,meta.cover,meta.coverCrop);
     show(entries[selected] ? String(selected) : groups.flatMap(g=>g.ids)[0]);
 };
 
@@ -78,7 +78,13 @@ function tree() {
         const d=el('details'), s=el('summary'), num=el('span');
         s.textContent=g.name;
         num.textContent=ids.length;
-        s.append(num);
+        const edit=el('button');
+        edit.className='categoryEdit';
+        edit.textContent='⋯';
+        edit.title='Переименовать или удалить категорию';
+        edit.setAttribute('aria-label',edit.title+' «'+g.name+'»');
+        edit.onclick=ev=>{ev.preventDefault();ev.stopPropagation();editGroup(j)};
+        s.append(num,edit);
         d.append(s);
         d.open=!!term || opened.has(j);
         s.onclick=()=>{if(!term) d.open ? opened.delete(j) : opened.add(j)};
@@ -88,6 +94,11 @@ function tree() {
         for (const id of ids) {
             const x=entries[id], b=el('button'), sw=el('button');
             b.textContent=(x.comment || 'Без названия')+(meta.items[id]?.draft?' · черновик':'');
+            const dot=el('i');
+            dot.className='activation '+(x.constant?'blue':x.vectorized?'vector':'');
+            dot.title=x.constant?'Всегда в контексте':x.vectorized?'Векторы':'По ключам';
+            dot.setAttribute('aria-label',dot.title);
+            b.prepend(dot);
             if (id===cur) b.className='active';
             b.onclick=()=>show(id);
             sw.className='power';
@@ -163,14 +174,14 @@ function removeCurrent(){
 function toggle(id){entries[id].disable=!entries[id].disable;statusLabel();tree();save()}
 function statusLabel(){
     powerBtn.textContent=e().disable?'Выключена':'Включена';
-    powerBtn.style.color=e().disable?'#ffaeae':'#62dba1';
+    powerBtn.classList.toggle('off',!!e().disable);
     draft.textContent=meta.items[cur]?.draft?'Черновик':'В черновики';
     draft.title='Отметка для себя. Не влияет на активацию';
 }
 function mode(v){
     e().constant=v;
     e().vectorized=false;
-    renderMode();save();
+    renderMode();tree();save();
 }
 function renderMode(){
     const v=e().constant;
@@ -206,37 +217,11 @@ function show(id){
         entryName.value=e().comment || '';
         bodyText.value=e().content || '';
         chips();renderMode();
-        displayImage(hero,meta.items[cur]?.image);
+        displayImage(hero,meta.items[cur]?.image,meta.items[cur]?.crop);
         page.scrollTop=0;
         side.classList.remove('show');
     }
     tree();measure();
-}
-async function displayImage(node,key){
-    node.dataset.key=key||'';
-    const src=key ? await bridge.image(key) : '';
-    if(node.dataset.key!==(key||'')) return;
-    node.style.backgroundImage=src?'url("'+src+'")':'none';
-    if(node===cover) cover.textContent=src?'':'Обложка';
-    else {
-        hero.classList.toggle('has',!!src);
-        changeArt.textContent=src?'Изменить':'Добавить изображение';
-    }
-}
-function upload(book){
-    const inp=el('input'), id=cur;
-    inp.type='file';inp.accept='image/png,image/jpeg,image/webp';
-    inp.onchange=async()=>{
-        const f=inp.files[0];
-        if(!f || !['image/png','image/jpeg','image/webp'].includes(f.type)) return;
-        try {
-            const key=await bridge.put(f);
-            if(book) {meta.cover=key;displayImage(cover,key)}
-            else if(entries[id]) {detailsFor(id).image=key;if(id===cur)displayImage(hero,key)}
-            save();
-        } catch {state.textContent='Не удалось сохранить изображение'}
-    };
-    inp.click();
 }
 function targetBook(){
     toBook.replaceChildren(...bridge.books().map(b=>new Option(b,b)));
@@ -253,3 +238,180 @@ async function transfer(){
     } catch {sendBtn.textContent='Ошибка переноса'}
     finally {sendBtn.disabled=false}
 }
+
+let editing;
+function editGroup(j) {
+    editing=j;
+    categoryName.value=groups[j].name;
+    categoryName.setCustomValidity('');
+    categoryDialog.showModal();
+    categoryName.select();
+}
+categoryName.oninput=()=>categoryName.setCustomValidity('');
+categoryForm.onsubmit=event=>{
+    event.preventDefault();
+    const name=categoryName.value.trim();
+    if(!name || groups.some((g,i)=>i!==editing && g.name.toLowerCase()===name.toLowerCase())){
+        categoryName.setCustomValidity('Введите уникальное название');
+        return categoryName.reportValidity();
+    }
+    groups[editing].name=name;
+    categoryDialog.close();
+    categories();tree();save();
+};
+deleteGroup.onclick=()=>{
+    categoryDialog.close();
+    const g=groups[editing];
+    dropTitle.textContent='Удалить «'+g.name+'»?';
+    dropTarget.replaceChildren(...options().filter((_,i)=>i!==editing));
+    dropTarget.hidden=!g.ids.length || groups.length===1;
+    dropNote.textContent=groups.length===1
+        ? 'Останется раздел «Без категории». Записи сохранятся.'
+        : g.ids.length ? 'Записей: '+g.ids.length+'. Перенести их в категорию:' : 'Категория пуста.';
+    dropDialog.showModal();
+};
+confirmDrop.onclick=()=>{
+    const source=groups[editing];
+    if(groups.length===1) source.name='Без категории';
+    else {
+        const target=groups[Number(dropTarget.value)];
+        if(source.ids.length) target.ids.push(...source.ids);
+        groups.splice(editing,1);
+        opened=new Set([...opened].filter(i=>i!==editing).map(i=>i>editing?i-1:i));
+        if(source.ids.length) opened.add(groups.indexOf(target));
+    }
+    lastGroup=null;
+    dropDialog.close();
+    categories();tree();save();
+};
+
+// Store the framing separately from the original file. Recompute the size on resize.
+const frames=new WeakMap();
+const clamp=value=>Math.min(1,Math.max(0,value));
+function paint(node) {
+    const frame=frames.get(node);
+    if(!frame || !node.clientWidth || !node.clientHeight) return;
+    const {ratio,crop}=frame;
+    const w=Math.max(node.clientWidth,node.clientHeight*ratio)*crop.zoom;
+    node.style.backgroundSize=w+'px '+(w/ratio)+'px';
+    node.style.backgroundPosition=crop.x*100+'% '+crop.y*100+'%';
+    frame.dx=w-node.clientWidth;
+    frame.dy=w/ratio-node.clientHeight;
+}
+const resize=new ResizeObserver(items=>items.forEach(item=>paint(item.target)));
+for(const node of [cover,hero,cropView]) resize.observe(node);
+function installImage(node,img,crop={}) {
+    const position={x:clamp(crop.x??.5),y:clamp(crop.y??.5),zoom:Math.min(4,Math.max(1,crop.zoom||1))};
+    frames.set(node,{ratio:img.naturalWidth/img.naturalHeight,crop:position});
+    node.style.backgroundImage='url("'+img.src+'")';
+    paint(node);
+}
+async function decode(src) {
+    const img=new Image();
+    img.src=src;
+    await img.decode();
+    return img;
+}
+async function displayImage(node,key,crop) {
+    node.dataset.key=key||'';
+    frames.delete(node);
+    node.style.backgroundImage='none';
+    let img;
+    try {
+        const src=key && await bridge.image(key);
+        if(src) img=await decode(src);
+    } catch { state.textContent='Изображение недоступно' }
+    if(node.dataset.key!==(key||'')) return;
+    if(node===cover) cover.textContent=img?'':'Обложка';
+    else {
+        hero.classList.toggle('has',!!img);
+        changeArt.textContent=img?'Изменить':'Добавить изображение';
+    }
+    if(img) installImage(node,img,crop);
+}
+
+let draftImage, grab;
+function chooseFile(book,id){
+    const input=el('input');
+    input.type='file';
+    input.accept='image/png,image/jpeg,image/webp';
+    input.onchange=async()=>{
+        const file=input.files[0];
+        if(!file || !['image/png','image/jpeg','image/webp'].includes(file.type)) return;
+        const src=URL.createObjectURL(file);
+        try {
+            const img=await decode(src);
+            if(!book && id!==cur) return URL.revokeObjectURL(src);
+            preview(book,id,img,file);
+        } catch {
+            URL.revokeObjectURL(src);
+            state.textContent='Не удалось открыть изображение';
+        }
+    };
+    input.click();
+}
+async function upload(book){
+    const id=cur;
+    const key=book?meta.cover:meta.items[id]?.image;
+    if(!key) return chooseFile(book,id);
+    try {
+        const src=await bridge.image(key);
+        if(!src) return chooseFile(book,id);
+        const img=await decode(src);
+        if(book || cur===id) preview(book,id,img,null,book?meta.coverCrop:meta.items[id]?.crop);
+    } catch {state.textContent='Не удалось открыть изображение'}
+}
+function preview(book,id,img,file,crop){
+    if(draftImage?.file) URL.revokeObjectURL(draftImage.img.src);
+    draftImage={book,id,img,file};
+    cropTitle.textContent=book?'Обложка лорбука':'Изображение записи';
+    if(!cropDialog.open) cropDialog.showModal();
+    const ratio=book?cover.clientWidth/cover.clientHeight:hero.clientWidth/(hero.classList.contains('has')?hero.clientHeight:Math.max(145,Math.min(255,innerHeight*.22)));
+    cropView.style.aspectRatio=String(ratio);
+    cropView.style.width=Math.min(book?310:620,Math.max(120,innerHeight-230)*ratio)+'px';
+    installImage(cropView,img,crop);
+    zoom.value=frames.get(cropView).crop.zoom;
+}
+replaceImage.onclick=()=>chooseFile(draftImage.book,draftImage.id);
+resetCrop.onclick=()=>{installImage(cropView,draftImage.img);zoom.value=1};
+zoom.oninput=()=>{frames.get(cropView).crop.zoom=Number(zoom.value);paint(cropView)};
+cropView.onpointerdown=event=>{
+    cropView.setPointerCapture(event.pointerId);
+    grab={x:event.clientX,y:event.clientY,start:{...frames.get(cropView).crop}};
+};
+cropView.onpointermove=event=>{
+    if(!grab || !cropView.hasPointerCapture(event.pointerId)) return;
+    const {crop,dx,dy}=frames.get(cropView);
+    if(dx>0.1) crop.x=clamp(grab.start.x-(event.clientX-grab.x)/dx);
+    if(dy>0.1) crop.y=clamp(grab.start.y-(event.clientY-grab.y)/dy);
+    paint(cropView);
+};
+cropView.onlostpointercapture=()=>grab=null;
+cropDialog.onclose=()=>{
+    if(draftImage?.file) URL.revokeObjectURL(draftImage.img.src);
+    draftImage=null;
+    cropView.style.backgroundImage='none';
+};
+applyCrop.onclick=async()=>{
+    const source=draftImage;
+    const {book,id,file}=source;
+    const crop={...frames.get(cropView).crop};
+    applyCrop.disabled=true;
+    try {
+        const key=file?await bridge.put(file):null;
+        if(source!==draftImage) return;
+        if(book){
+            if(key) meta.cover=key;
+            meta.coverCrop=crop;
+            displayImage(cover,meta.cover,crop);
+        } else {
+            const info=detailsFor(id);
+            if(key) info.image=key;
+            info.crop=crop;
+            displayImage(hero,info.image,crop);
+        }
+        cropDialog.close();
+        save();
+    } catch {state.textContent='Не удалось сохранить изображение'}
+    finally {applyCrop.disabled=false}
+};

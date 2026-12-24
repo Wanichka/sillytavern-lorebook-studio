@@ -158,9 +158,19 @@ function applyTheme(frame) {
     const body=frame?.contentDocument?.body;
     if(!body) return;
     const css=getComputedStyle(byId('WorldInfo'));
-    body.style.setProperty('--font',css.fontFamily);
-    body.style.setProperty('--ink',css.color);
-    body.style.setProperty('--panel',css.getPropertyValue('--SmartThemeBlurTintColor')||'#191925');
+    const vars={
+        '--font':css.fontFamily,
+        '--ink':css.color,
+        '--panel':css.getPropertyValue('--SmartThemeBlurTintColor').trim() || css.backgroundColor,
+        '--accent':css.getPropertyValue('--SmartThemeQuoteColor').trim() || css.color,
+        '--base-size':css.fontSize,
+    };
+    for(const [key,value] of Object.entries(vars)) {
+        if(body.style.getPropertyValue(key)!==value) body.style.setProperty(key,value);
+    }
+    const rgb=css.color.match(/[\d.]+/g)?.slice(0,3).map(Number);
+    const scheme=rgb && rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>135?'dark':'light';
+    if(body.style.colorScheme!==scheme) body.style.colorScheme=scheme;
 }
 
 async function refresh(selected) {
@@ -212,7 +222,7 @@ async function refresh(selected) {
             refresh();
         }
     };
-    frame.src=new URL('./editor.html',import.meta.url).href;
+    frame.src=new URL('./editor.html?v=1.1.0',import.meta.url).href;
     byId('world_popup_entries_list').before(frame);
 }
 
@@ -255,7 +265,21 @@ function install() {
             target.click();
         } finally {replay=false}
     },true);
-    new MutationObserver(()=>applyTheme(session?.frame)).observe(document.documentElement,{attributes:true,attributeFilter:['style','class']});
+    // Themes can be applied to the body, the root or a custom stylesheet.
+    let queued=false;
+    const sync=()=>{
+        if(queued || !session) return;
+        queued=true;
+        requestAnimationFrame(()=>{queued=false;applyTheme(session?.frame)});
+    };
+    const observer=new MutationObserver(sync);
+    for(const node of [document.documentElement,document.body,host]) {
+        observer.observe(node,{attributes:true,attributeFilter:['style','class']});
+    }
+    observer.observe(document.head,{subtree:true,childList:true,characterData:true});
+    document.addEventListener('transitionend',sync,true);
+    document.addEventListener('load',sync,true);
+    window.addEventListener('resize',sync);
     window.addEventListener('beforeunload',event=>{
         if(session?.dirty()){event.preventDefault();event.returnValue=''}
     });

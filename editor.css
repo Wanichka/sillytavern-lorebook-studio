@@ -1,11 +1,14 @@
 * { box-sizing:border-box; scrollbar-width:thin; scrollbar-color:#8885 transparent }
 [hidden], #burger { display:none !important }
-:root { color-scheme:dark }
+:root { color-scheme:normal; background:transparent }
 body {
     --line:color-mix(in srgb,var(--ink,#ddd) 17%,transparent);
     --accent:#b5acf7;
+    --highlight:color-mix(in srgb,var(--accent) 18%,transparent);
+    --surface:color-mix(in srgb,var(--ink,#ddd) 5%,transparent);
+    --opaque:color-mix(in srgb,var(--panel,#15112d) 88%,Canvas);
     margin:0;
-    font:15px var(--font,sans-serif);
+    font:var(--base-size,15px) var(--font,sans-serif);
     color:var(--ink,#ddd);
 }
 button, input, textarea, select {
@@ -17,10 +20,10 @@ button, input, textarea, select {
 }
 button, select, summary { cursor:pointer }
 button { padding:7px 10px; border-radius:8px }
-button:hover,summary:hover { background:#aaa7e822 }
+button:hover,summary:hover { background:var(--highlight) }
 :focus-visible { outline:2px solid var(--accent) }
 button:disabled { opacity:.5 }
-button.primary { background:var(--accent); color:#110f23; font-weight:600 }
+button.primary { background:var(--highlight); color:inherit; border:1px solid var(--accent); font-weight:600 }
 button.primary:hover { filter:brightness(1.1) }
 main { height:100dvh; display:grid; grid-template-columns:clamp(290px,32vw,410px) 1fr }
 aside, article { display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden }
@@ -37,11 +40,11 @@ h2 { font-size:21px; margin:0; overflow-wrap:anywhere }
 .box,.search,select,.switch button,.tools button,.chip {
     border:1px solid var(--line);
     border-radius:9px;
-    background-color:#ffffff06;
+    background-color:var(--surface);
 }
 .box,.search,select { width:100%; padding:9px }
-option { background:var(--panel,#15112d) }
-.tools button { flex:1; font-size:14px; padding:7px 4px }
+option { background:var(--opaque) }
+.tools button { flex:1; color:inherit; font-size:14px; padding:7px 4px }
 #gf { order:1 }
 nav { overflow:auto; flex:1; order:2 }
 details { border-bottom:1px solid var(--line); padding:6px 0 }
@@ -54,19 +57,19 @@ details[open]>summary:before { transform:rotate(45deg) }
 summary span { margin-left:auto; font-size:13px; opacity:.8 }
 .drop { outline:1px dashed var(--accent) }
 nav button { display:flex; align-items:center; text-align:left; width:100%; gap:8px; padding:6px 8px 6px 19px; min-height:32px; overflow-wrap:anywhere }
-.active,.active:hover,.switch button.on { background:#a6a0fa23; border-color:var(--accent) }
+.active,.active:hover,.switch button.on { background:var(--highlight); border-color:var(--accent) }
 nav button.power {
     flex:none; width:27px; height:14px; min-height:14px; padding:2px;
     margin-left:auto; background:var(--accent); justify-content:flex-end;
 }
-nav button.power:after { content:''; background:#15122c; height:10px; width:10px; border-radius:50% }
+nav button.power:after { content:''; background:Canvas; height:10px; width:10px; border-radius:50% }
 nav button.power[aria-checked=false] { background:#827e8a; justify-content:flex-start }
 #empty { margin:auto; padding:30px }
 section { overflow:auto; flex:1; padding:9px 5px 10px 20px }
 #page>.row:first-child { border-bottom:1px solid var(--line); padding-bottom:5px }
 #cat { width:auto; max-width:49%; padding-left:0; border:none; background:none }
 #hero { margin:7px 0 }
-#hero:not(.has) button { color:var(--accent); font-size:14px; padding:4px 0 }
+#hero:not(.has) button { color:inherit; font-size:14px; padding:4px 0 }
 #hero:not(.has) #clearArt { display:none }
 #hero.has {
     background:center/cover; height:clamp(145px,22vh,255px); border-radius:14px;
@@ -77,8 +80,8 @@ section { overflow:auto; flex:1; padding:9px 5px 10px 20px }
 #powerBtn { font-size:14px }
 .switch { margin-top:8px; flex-wrap:wrap }
 .switch button,.chip { font-size:14px }
-.switch i { display:inline-block; width:8px; height:8px; border-radius:50%; background:#56d6aa; margin-right:8px }
-.switch i.blue { background:#70acff }
+.activation,.switch i { display:inline-block; width:8px; height:8px; border-radius:50%; background:#56d6aa; margin-right:8px }
+.activation.blue,.switch i.blue { background:#70acff }
 .label { margin:11px 0 8px; font-size:14px; font-weight:600 }
 #tags { display:flex; flex-wrap:wrap; gap:6px; padding:8px }
 .chip { padding:5px 9px; overflow-wrap:anywhere }
@@ -89,7 +92,7 @@ textarea.box { display:block; resize:vertical; height:calc(100dvh - 360px); min-
 #advanced { border-top:1px solid var(--line); width:100%; margin-top:12px; padding:12px 0; text-align:left }
 footer { border-top:1px solid var(--line); padding:5px 12px }
 footer button { padding:3px 8px; font-size:13px }
-dialog { width:min(375px,92vw); background:var(--panel,#15112d); color:inherit; border:1px solid #ffffff36; padding:20px; border-radius:12px; box-shadow:0 12px 45px #0006 }
+dialog { width:min(375px,92vw); background:var(--opaque); color:inherit; border:1px solid #ffffff36; padding:20px; border-radius:12px; box-shadow:0 12px 45px #0006 }
 dialog::backdrop { background:#05041499 }
 dialog h3 { margin:0 0 16px }
 dialog button { padding:8px 15px }
@@ -107,3 +110,22 @@ dialog select { margin-top:7px }
     #entryName { flex-basis:100% }
     #powerBtn { margin:0 }
 }
+#actions,.tools button { background:var(--surface); color:inherit; border:1px solid var(--line); border-radius:8px }
+#actions:hover,.tools button:hover,.categoryEdit:hover { background:var(--highlight) }
+#powerBtn { color:inherit }
+#powerBtn.off { opacity:.7 }
+.activation { flex:none; margin:0; box-shadow:0 0 0 1px var(--line) }
+.activation.vector { background:#e5a945 }
+nav button.categoryEdit { width:27px; min-height:24px; flex:none; justify-content:center; padding:0; font:18px system-ui }
+nav summary { padding-right:0 }
+dialog { background:var(--panel,#15112d); background-color:color-mix(in srgb,var(--panel,#15112d) 85%,Canvas); backdrop-filter:blur(20px) }
+dialog p { flex-wrap:wrap }
+.danger { margin-right:auto; color:inherit; border:1px solid #d8535366 }
+#categoryName { margin-top:7px }
+#cropDialog { width:min(660px,94vw); max-height:96vh; overflow:auto }
+#cropView { margin:10px auto 16px; max-width:100%; overflow:hidden; background-repeat:no-repeat; border-radius:10px; cursor:grab; touch-action:none; outline:1px solid var(--line) }
+#cropView:active { cursor:grabbing }
+#zoom { flex:1; accent-color:var(--accent) }
+#cropDialog .row { margin-bottom:8px }
+#hero.has { background-repeat:no-repeat }
+#replaceImage { margin-right:auto }

@@ -1,7 +1,33 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><title>Lorebook Studio</title>
-<link rel="stylesheet" href="editor.css">
+<link rel="stylesheet" href="editor.css?v=1.1.0">
 <body>
+<dialog id="categoryDialog">
+    <form id="categoryForm">
+        <h3>Категория</h3>
+        <label>Название<input class="search" id="categoryName" required maxlength="120"></label>
+        <p><button type="button" class="danger" id="deleteGroup">Удалить…</button>
+        <button type="button" onclick="categoryDialog.close()">Отмена</button>
+        <button class="primary">Сохранить</button></p>
+    </form>
+</dialog>
+<dialog id="dropDialog">
+    <h3 id="dropTitle"></h3>
+    <div id="dropNote"></div>
+    <select id="dropTarget" aria-label="Куда перенести записи"></select>
+    <p><button onclick="dropDialog.close()">Отмена</button>
+    <button id="confirmDrop" class="primary">Удалить категорию</button></p>
+</dialog>
+<dialog id="cropDialog">
+    <h3 id="cropTitle"></h3>
+    <div id="cropView" aria-label="Перетаскивайте изображение для выбора области"></div>
+    <label class="row">Масштаб<input id="zoom" type="range" min="1" max="4" step="0.01"></label>
+    <small>Перетащите изображение, чтобы выбрать область.</small>
+    <p><button id="replaceImage">Заменить</button>
+    <button id="resetCrop">Сбросить</button>
+    <button onclick="cropDialog.close()">Отмена</button>
+    <button class="primary" id="applyCrop">Применить</button></p>
+</dialog>
 <dialog id=createDlg>
 <h3>Новая запись</h3>
 <label>Категория <select id=dest>
@@ -29,7 +55,7 @@
 <main>
 <aside id=side>
 <div class=row>
-<button id=cover title="Сменить обложку" onclick="upload(true)">
+<button id=cover title="Выбрать или кадрировать обложку" onclick="upload(true)">
 </button>
 <div>
 <h2>
@@ -46,7 +72,7 @@
 <input class=search id=q placeholder="Поиск по названию, ключам и тексту" oninput="tree()">
 <div class="row tools">
 <button onclick="gf.hidden=false;gn.focus()">Новая категория</button>
-<button class=primary onclick="newRecord()">Новая запись</button>
+<button onclick="newRecord()">Новая запись</button>
 </div>
 <nav id=list>
 </nav>
@@ -79,7 +105,7 @@
 </div>
 <div id=hero>
 <button id=changeArt onclick="upload(false)">Изменить изображение</button>
-<button id=clearArt onclick="delete detailsFor(cur).image;save();show(cur)">Убрать</button>
+<button id=clearArt onclick="delete detailsFor(cur).image;delete detailsFor(cur).crop;save();show(cur)">Убрать</button>
 </div>
 <div class=row>
 <input id=entryName aria-label="Название" placeholder="Название записи" oninput="e().comment=this.value;tree();save()">
@@ -116,5 +142,5 @@
 </footer>
 </article>
 </main>
-<script src="editor.js"></script>
+<script src="editor.js?v=1.1.0"></script>
 </body></html>
