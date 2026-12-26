@@ -133,7 +133,7 @@ const detailsFor = id => meta.items[id] ??= {};
 const save = () => bridge.change();
 const options = () => groups.map((g,i) => new Option(groupLabel(g),i));
 
-window.initStudio = (api, world, selected) => {
+window.initStudio = (api, world, selected, expandOnOpen=false) => {
     bridge = api;
     syncStudioLayout();
     appearance = normalizeAppearance(api.appearance());
@@ -159,7 +159,7 @@ window.initStudio = (api, world, selected) => {
     const checkNote=()=>readNote.hidden=desc.scrollWidth<=desc.clientWidth;
     new ResizeObserver(checkNote).observe(desc.parentElement);
     desc.addEventListener('input',checkNote);
-    if(mobile.matches && selected!=null && entries[selected]) expandFrame(true);
+    if(mobile.matches && (expandOnOpen || (selected!=null && entries[selected]))) expandFrame(true);
     displayImage(cover,meta.cover,meta.coverCrop);
     document.body.classList.add('entry');
     show(entries[selected] ? String(selected) : groups.flatMap(g=>g.ids)[0]);

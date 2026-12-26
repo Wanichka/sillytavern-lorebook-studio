@@ -281,7 +281,7 @@ function applyTheme(frame) {
     if(body.style.colorScheme!==scheme) body.style.colorScheme=scheme;
 }
 
-async function refresh(selected) {
+async function refresh(selected, expandOnOpen=false) {
     const ticket=++generation;
     const old=session;
     if(old) {
@@ -329,7 +329,7 @@ async function refresh(selected) {
                 copy.onclick=()=>copyLegacy(copy).catch(error=>toastr.error(error.message));
                 legacy().then(keys=>copy.hidden=!keys.length).catch(()=>{});
             }
-            frame.contentWindow.initStudio(session,world,selected);
+            frame.contentWindow.initStudio(session,world,selected,expandOnOpen && frame.getClientRects().length>0);
         } catch(error) {
             console.error(error);
             toastr.error(tr('Не удалось открыть Studio. Возвращаю штатный редактор.'));
@@ -337,7 +337,7 @@ async function refresh(selected) {
             refresh();
         }
     };
-    frame.src=new URL('./editor.html?v=2.0.1&lang='+language(),import.meta.url).href;
+    frame.src=new URL('./editor.html?v=2.0.2&lang='+language(),import.meta.url).href;
     byId('world_popup_entries_list').before(frame);
 }
 
@@ -360,7 +360,7 @@ function install() {
     enabled=context().accountStorage.getItem(preference)!=='off';
     btn.onclick=async()=>{
         enabled=!enabled;
-        await refresh();
+        await refresh(undefined,enabled);
         context().accountStorage.setItem(preference,enabled?'on':'off');
     };
     if(enabled) refresh();
@@ -374,14 +374,32 @@ function install() {
         #ls-frame, #ls-native {width:100%;height:calc(100dvh - 270px);flex:1 1 auto;min-height:290px;border:0;margin-top:8px;overflow:auto}
         #ls-frame {min-width:0;max-width:100dvw;box-sizing:border-box}
         @media (max-width:1000px) {
-            #WorldInfo.ls-editing :is(#wi-holder,#world_popup) {min-width:0;max-width:100%;box-sizing:border-box}
+            /* ST sizes the nested popup like a second viewport on small screens.
+               Constrain it to the drawer's content box, including theme padding. */
+            #WorldInfo.ls-editing {box-sizing:border-box;min-width:0;max-width:100dvw;overflow-y:auto}
+            #WorldInfo.ls-editing #wi-holder {
+                width:auto;min-width:0;max-width:100%;margin-inline:0;box-sizing:border-box;overflow-y:auto;
+            }
+            #WorldInfo.ls-editing #world_popup {
+                width:100%;min-width:0;max-width:100%;height:auto;max-height:none;min-height:0;
+                margin:0;box-sizing:border-box;overflow:visible;
+            }
+            #WorldInfo.ls-editing #world_popup > .flex-container:has(#world_editor_select) {
+                flex-wrap:wrap;width:100%;min-width:0;box-sizing:border-box;
+            }
+            #WorldInfo.ls-editing :is(#world_editor_select,#world_editor_select ~ .select2-container) {
+                min-width:0;flex:1 1 7em;max-width:100%;
+            }
+            #WorldInfo.ls-editing #ls-frame:not([popover]) {
+                display:block;flex:none;width:100%;max-width:100%;margin:4px 0 0;
+            }
         }
         #ls-frame[popover] {position:fixed;inset:var(--ls-top,0px) 0 auto;margin:0;padding:0;width:100%;height:var(--ls-height,100dvh);min-height:0;max-height:none;max-width:none;background:Canvas}
         #WorldInfo.ls-editing #world_popup {display:flex;flex-direction:column;flex:1;min-height:0}
         #WorldInfo.ls-editing #wi-holder {min-height:0}
     `;
     document.head.append(style);
-    jQuery('#world_editor_select').on('change.lorebookStudio',()=>{if(enabled) refresh()});
+    jQuery('#world_editor_select').on('change.lorebookStudio',()=>{if(enabled) refresh(undefined,!!host.getClientRects().length && navigator.userActivation?.isActive)});
     // Native handlers capture a copy of the book. Refresh that copy before book operations.
     let replay=false;
     host.addEventListener('click',async event=>{
