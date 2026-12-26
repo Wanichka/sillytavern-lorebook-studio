@@ -8,7 +8,7 @@ Edit lorebooks inside SillyTavern’s **World Info** panel. Browse categories, s
 
 ## Mobile layout and editor 2.0
 
-Panels up to 780 pixels wide start with the contents list. Tap ⤢ in the header to expand Studio or open an entry. Use + to add entries or categories. Inside an entry, ••• opens category selection and entry actions. Return to Contents and tap × to collapse Studio.
+Phones, tablets, SillyTavern windows up to 1000 pixels wide and panels up to 780 pixels wide start with the contents list. Tap ⤢ in the header to expand Studio or open an entry. Use + to add entries or categories. Inside an entry, ••• opens category selection and entry actions. Return to Contents and tap × to collapse Studio.
 
 On desktop and mobile, ⤢ beside Content expands the text editor. Done returns to the entry. Autosave stays active. The toolbar inserts Markdown for bold (Ctrl+B), italics (Ctrl+I), strikethrough, highlights (`==…==`), headings, lists and quotes. Markup stays visible and is included in the prompt.
 

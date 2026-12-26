@@ -191,6 +191,8 @@ function connect(name,world,frame) {
     }
     const api={
         name, frame, change, flush, image, put,
+        // ST's page may be narrower than the World Info drawer.
+        mobileHost:()=>window.matchMedia('(max-width: 1000px)').matches || context().isMobile?.() === true,
         expanded:()=>frame.hasAttribute('popover'),
         expand(on){
             if(!frame.showPopover || !frame.isConnected || frame.hidden) return false;
@@ -335,7 +337,7 @@ async function refresh(selected) {
             refresh();
         }
     };
-    frame.src=new URL('./editor.html?v=2.0.0&lang='+language(),import.meta.url).href;
+    frame.src=new URL('./editor.html?v=2.0.1&lang='+language(),import.meta.url).href;
     byId('world_popup_entries_list').before(frame);
 }
 
@@ -370,6 +372,10 @@ function install() {
         #WorldInfo.ls-editing #world_popup_entries_list,
         #ls-frame[hidden] {display:none!important}
         #ls-frame, #ls-native {width:100%;height:calc(100dvh - 270px);flex:1 1 auto;min-height:290px;border:0;margin-top:8px;overflow:auto}
+        #ls-frame {min-width:0;max-width:100dvw;box-sizing:border-box}
+        @media (max-width:1000px) {
+            #WorldInfo.ls-editing :is(#wi-holder,#world_popup) {min-width:0;max-width:100%;box-sizing:border-box}
+        }
         #ls-frame[popover] {position:fixed;inset:var(--ls-top,0px) 0 auto;margin:0;padding:0;width:100%;height:var(--ls-height,100dvh);min-height:0;max-height:none;max-width:none;background:Canvas}
         #WorldInfo.ls-editing #world_popup {display:flex;flex-direction:column;flex:1;min-height:0}
         #WorldInfo.ls-editing #wi-holder {min-height:0}
@@ -408,6 +414,8 @@ function install() {
     document.addEventListener('transitionend',sync,true);
     document.addEventListener('load',sync,true);
     window.addEventListener('resize',sync);
+    // A fixed-width drawer may not propagate viewport changes to its iframe.
+    window.addEventListener('resize',()=>session?.frame.contentWindow?.syncStudioLayout?.());
     window.visualViewport?.addEventListener('resize',fitFrame);
     window.visualViewport?.addEventListener('scroll',fitFrame);
     window.addEventListener('beforeunload',event=>{

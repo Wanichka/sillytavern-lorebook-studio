@@ -135,6 +135,7 @@ const options = () => groups.map((g,i) => new Option(groupLabel(g),i));
 
 window.initStudio = (api, world, selected) => {
     bridge = api;
+    syncStudioLayout();
     appearance = normalizeAppearance(api.appearance());
     page.dataset.layout=appearance.layout;
     entries = world.entries;
@@ -701,10 +702,10 @@ appearanceForm.onsubmit=event=>{
 };
 
 // Navigation stays in this frame so the search, category state and unsaved edits survive.
-const mobile = matchMedia('(max-width:780px)');
+const narrowPanel = matchMedia('(max-width:780px)');
+const mobile = {matches:false};
 const searchHint=q.placeholder;
 function syncSearchHint(){q.placeholder=mobile.matches ? tr('Поиск') : searchHint}
-syncSearchHint();
 let savedScroll=0, wasExpanded=false, pagePosition=0;
 function menu(open){
     page.classList.toggle('actionsOpen',open);
@@ -732,11 +733,17 @@ function expandFrame(on){
     stretch.setAttribute('aria-label',tr(expanded?'Свернуть':'На весь экран'));
 }
 stretch.onclick=()=>expandFrame(!bridge.expanded?.());
-mobile.onchange=()=>{
+function syncStudioLayout(){
+    const next=narrowPanel.matches || !!bridge?.mobileHost?.();
+    if(next===mobile.matches) return;
+    mobile.matches=next;
+    document.documentElement.classList.toggle('ls-mobile',next);
     syncSearchHint();
-    if(!mobile.matches && !document.body.classList.contains('writing')) expandFrame(false);
-    if(!e()) openList();
-};
+    if(!entries || document.body.classList.contains('writing')) return;
+    if(next && ![bodyText,entryName,kw].includes(document.activeElement)) openList();
+    if(!next) expandFrame(false);
+}
+narrowPanel.addEventListener('change',syncStudioLayout);
 function writing(on){
     if(on){
         wasExpanded=bridge.expanded?.();
