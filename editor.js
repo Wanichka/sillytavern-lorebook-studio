@@ -5,7 +5,8 @@ const english={
     '‹ Оглавление':'‹ Contents','Действия':'Actions','На весь экран':'Full screen','Свернуть':'Collapse',
     'Сортировка':'Sort','Ручной порядок':'Manual order','А → Я':'A → Z','Я → А':'Z → A',
     'Сначала новые':'Newest first','Сначала старые':'Oldest first','Фильтр':'Filter','Все записи':'All entries',
-    'Включённые':'Enabled','Выключенные':'Disabled','Черновики':'Drafts','Без изображения':'No image',
+    'Включённые':'Enabled','Выключенные':'Disabled','Избранные':'Favorites','Избранное':'Favorites','В избранное':'Add to favorites',
+    'В избранном':'Favorited','Убрать из избранного':'Remove from favorites','Без изображения':'No image',
     'Без ключей':'No keys','Готово':'Done','Развернуть текст':'Expand text','Форматирование':'Formatting',
     'Жирный':'Bold','Курсив':'Italic','Зачёркнутый':'Strikethrough','Маркер':'Highlight','Заголовок':'Heading',
     'Подзаголовок':'Subheading','Список':'List','Цитата':'Quote','Отменить ввод':'Undo typing',
@@ -68,16 +69,12 @@ const english={
     " · Категорий: ": " · Categories: ",
     "Переименовать или удалить категорию": "Rename or delete category",
     "Без названия": "Untitled",
-    " · черновик": " · draft",
     "Включить": "Enable",
     "Отключить": "Disable",
     "Совпадений нет": "No matches",
     " (копия)": " (copy)",
     "Выключена": "Disabled",
     "Включена": "Enabled",
-    "Черновик": "Draft",
-    "В черновики": "Mark as draft",
-    "Отметка для себя. Не влияет на активацию": "Personal label only. Does not affect activation.",
     "Векторы → по ключам": "Vector → Keywords",
     "Нет другой книги": "No other books",
     "Ошибка переноса": "Move failed",
@@ -217,11 +214,23 @@ function matchesFilter(id,x) {
         case 'disabled': return !!x.disable;
         case 'always': return !!x.constant;
         case 'keys': return !x.constant && !x.vectorized;
-        case 'drafts': return !!meta.items[id]?.draft;
+        case 'favorites': return !!meta.items[id]?.favorite;
         case 'noArt': return !meta.items[id]?.image;
         case 'noKeys': return !x.key?.length;
         default: return true;
     }
+}
+let favoritesOpen=true;
+function toggleFavorite(){
+    const item=detailsFor(cur);
+    if(item.favorite) delete item.favorite;
+    else {
+        item.favorite=true;
+        favoritesOpen=true;
+    }
+    statusLabel();
+    tree();
+    save();
 }
 function tree() {
     const scroll=list.scrollTop, sort=sorting.value;
@@ -230,7 +239,12 @@ function tree() {
     const term = q.value.trim().toLowerCase();
     stats.textContent = tr('Записей: ')+Object.keys(entries).length+tr(' · Категорий: ')+groups.length;
     list.replaceChildren();
-    groups.forEach((g,j) => {
+    // Favorites are a view over the same UIDs, never a stored category.
+    const favorites=groups.flatMap(g=>g.ids).filter(id=>meta.items[id]?.favorite);
+    if(favorites.length && filterBy.value!=='favorites') renderGroup({name:tr('Избранное'),ids:favorites},-1);
+    groups.forEach(renderGroup);
+    function renderGroup(g,j) {
+        const pinned=j===-1;
         const ids = g.ids.filter(id => {
             const x = entries[id];
             return matchesFilter(id,x) && [x.comment,...x.key,x.content].join(' ').toLowerCase().includes(term);
@@ -241,25 +255,32 @@ function tree() {
         const d=el('details'), s=el('summary'), num=el('span');
         s.textContent=groupLabel(g);
         num.textContent=ids.length;
-        const edit=el('button');
-        edit.className='categoryEdit';
-        edit.textContent='⋯';
-        edit.title=tr('Переименовать или удалить категорию');
-        edit.setAttribute('aria-label',edit.title+' «'+groupLabel(g)+'»');
-        edit.onclick=ev=>{ev.preventDefault();ev.stopPropagation();editGroup(j)};
-        s.append(num,edit);
         d.append(s);
-        d.open=filtering || opened.has(j);
-        s.onclick=()=>{if(!filtering) d.open ? opened.delete(j) : opened.add(j)};
-        d.ondragover=v=>{v.preventDefault();s.className='drop'};
-        d.ondragleave=()=>s.className='';
-        d.ondrop=v=>{v.preventDefault();if(drag!=null) move(drag,j);drag=null};
+        if(pinned){
+            d.className='favorites';
+            s.append(num);
+            d.open=favoritesOpen;
+            d.ontoggle=()=>{if(d.isConnected) favoritesOpen=d.open};
+        }else{
+            const edit=el('button');
+            edit.className='categoryEdit';
+            edit.textContent='⋯';
+            edit.title=tr('Переименовать или удалить категорию');
+            edit.setAttribute('aria-label',edit.title+' «'+groupLabel(g)+'»');
+            edit.onclick=ev=>{ev.preventDefault();ev.stopPropagation();editGroup(j)};
+            s.append(num,edit);
+            d.open=filtering || opened.has(j);
+            s.onclick=()=>{if(!filtering) d.open ? opened.delete(j) : opened.add(j)};
+            d.ondragover=v=>{v.preventDefault();s.className='drop'};
+            d.ondragleave=()=>s.className='';
+            d.ondrop=v=>{v.preventDefault();if(drag!=null) move(drag,j);drag=null};
+        }
         for (const id of ids) {
             const x=entries[id], b=el('button'), sw=el('button');
-            b.textContent=(x.comment || tr('Без названия'))+(meta.items[id]?.draft?tr(' · черновик'):'');
+            b.textContent=x.comment || tr('Без названия');
             b.prepend(indicator(x.constant?1:x.vectorized?2:0));
             if (id===cur) b.className='active';
-            b.onclick=()=>show(id);
+            b.onclick=()=>show(id,pinned);
             sw.className='power';
             sw.setAttribute('role','switch');
             sw.setAttribute('aria-checked',String(!x.disable));
@@ -267,13 +288,13 @@ function tree() {
             sw.onclick=v=>{v.stopPropagation();toggle(id)};
             if(x.disable) b.style.opacity='.6';
             b.append(sw);
-            b.draggable=true;
+            b.draggable=!pinned;
             b.ondragstart=v=>{drag=id;v.dataTransfer.setData('text/plain',id)};
             b.ondragend=()=>drag=null;
             d.append(b);
         }
         list.append(d);
-    });
+    }
     if(!list.children.length) list.textContent=tr('Совпадений нет');
     list.scrollTop=scroll;
 }
@@ -312,6 +333,7 @@ function add(j,copy=false) {
     if(copy) {
         entries[id]={...structuredClone(e()),uid:fresh.uid,comment:e().comment+tr(' (копия)')};
         meta.items[id]=structuredClone(detailsFor(cur));
+        delete meta.items[id].favorite;
     } else meta.items[id]={};
     meta.items[id].createdAt=Date.now();
     filterBy.value="";
@@ -334,12 +356,13 @@ function removeCurrent(){
 }
 function toggle(id){entries[id].disable=!entries[id].disable;statusLabel();tree();measure();save()}
 function statusLabel(){
+    const pinned=!!meta.items[cur]?.favorite;
+    favoriteBtn.textContent=tr(pinned?'В избранном':'В избранное');
+    favoriteBtn.title=tr(pinned?'Убрать из избранного':'В избранное');
+    favoriteBtn.setAttribute('aria-pressed',String(pinned));
     powerBtn.textContent=e().disable?tr('Выключена'):tr('Включена');
     powerBtn.classList.toggle('off',!!e().disable);
-    draft.textContent=meta.items[cur]?.draft?tr('Черновик'):tr('В черновики');
     powerBtn.setAttribute('aria-pressed',String(!e().disable));
-    draft.setAttribute('aria-pressed',String(!!meta.items[cur]?.draft));
-    draft.title=tr('Отметка для себя. Не влияет на активацию');
 }
 function mode(v){
     e().constant=v;
@@ -371,12 +394,12 @@ function commit(){
     kw.value='';chips();tree();save();
 }
 kw.onkeydown=v=>{if(['Enter',','].includes(v.key)){v.preventDefault();commit()}};
-function show(id){
+function show(id,fromFavorites=false){
     cur=id;
     empty.hidden=!!e();
     page.hidden=!e();
     if(e()) {
-        opened.add(idx(cur));
+        if(!fromFavorites) opened.add(idx(cur));
         categories();statusLabel();
         entryName.value=e().comment || '';
         bodyText.value=e().content || '';

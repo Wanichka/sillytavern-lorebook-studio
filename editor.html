@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lorebook Studio</title>
-<link rel="stylesheet" href="editor.css?v=2.0.2">
+<link rel="stylesheet" href="editor.css?v=2.1.0">
 <body>
 <dialog id="appearanceDialog" aria-labelledby="appearanceTitle">
 <form id="appearanceForm">
@@ -103,7 +103,7 @@
 <option value=new>Сначала новые</option><option value=old>Сначала старые</option></select></label>
 <label><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4H21L14 12V20L10 18V12Z"/></svg><select id=filterBy aria-label="Фильтр" onchange="tree()">
 <option value="">Все записи</option><option value=enabled>Включённые</option><option value=disabled>Выключенные</option>
-<option value=always>Всегда в контексте</option><option value=keys>По ключам</option><option value=drafts>Черновики</option>
+<option value=always>Всегда в контексте</option><option value=keys>По ключам</option><option value=favorites>Избранные</option>
 <option value=noArt>Без изображения</option><option value=noKeys>Без ключей</option></select></label></div>
 <button id=fab aria-label="Создать" onclick="chooseAdd.showModal()">+</button>
 <div class="row tools">
@@ -145,10 +145,10 @@
 </div>
 <div id=headText><div class=row>
 <textarea rows=1 id=entryName aria-label="Название" placeholder="Название записи" oninput="e().comment=this.value;tree();save()"></textarea>
-<button class="push" id=powerBtn onclick="toggle(cur)">
-</button>
-<button class="muted" id=draft onclick="detailsFor(cur).draft=!detailsFor(cur).draft;statusLabel();tree();save()">
-</button>
+<div class=statusControls>
+<button id=powerBtn onclick="toggle(cur)"></button>
+<button id=favoriteBtn onclick="toggleFavorite()" aria-label="В избранное"></button>
+</div>
 </div>
 <div class=switch>
 <button id=normal onclick="mode(false)">
@@ -192,5 +192,5 @@
 </footer>
 </article>
 </main>
-<script src="editor.js?v=2.0.2"></script>
+<script src="editor.js?v=2.1.0"></script>
 </body></html>

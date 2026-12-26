@@ -176,20 +176,20 @@ span.activation,span.activation.blue,span.activation.vector { display:inline-fle
 #desc+button {padding:4px}
 #fixedTokens {cursor:pointer;white-space:nowrap}
 #fixedTokens .activation {margin-right:4px}
-.find label,#powerBtn,#draft,#formatBar {
+.find label,#powerBtn,#favoriteBtn,#formatBar {
     display:flex;align-items:center;justify-content:center;gap:7px;
     background:var(--surface);border:1px solid var(--line);border-radius:9px
 }
 .find label {position:relative;flex:none;width:38px;height:38px;font-size:20px}
 .find select {position:absolute;inset:0;height:100%;opacity:0}
-.find label:is(:focus-within,:hover),.find label:has(option:checked:not([value=""])),#draft[aria-pressed=true] {
+.find label:is(:focus-within,:hover),.find label:has(option:checked:not([value=""])),#favoriteBtn[aria-pressed=true] {
     border-color:var(--accent);background:var(--highlight)
 }
-#powerBtn,#draft {min-height:36px;font-size:14px;opacity:1}
+#powerBtn,#favoriteBtn {min-height:36px;font-size:14px;opacity:1}
 #powerBtn:after {content:"";width:30px;height:17px;border-radius:20px;background:radial-gradient(circle at 21px center,white 6px,transparent 7px),var(--accent)}
 #powerBtn.off:after {background:radial-gradient(circle at 9px center,white 6px,transparent 7px),#787783}
-#draft:before {content:"";width:12px;height:16px;background:currentColor;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%,0 0,13% 10%,13% 81%,50% 61%,87% 81%,87% 10%,13% 10%)}
-#draft[aria-pressed=true]:before {background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+#favoriteBtn:before,.favorites>summary:after {content:"";width:12px;height:16px;background:currentColor;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%,0 0,13% 10%,13% 81%,50% 61%,87% 81%,87% 10%,13% 10%)}
+#favoriteBtn[aria-pressed=true]:before {background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
 #formatBar {justify-content:flex-start;overflow-x:auto;gap:1px;flex-shrink:0;margin-bottom:6px;padding:2px}
 #formatBar button {flex:none;min-width:36px;font-size:16px}
 #expandText,#stretch {font:24px system-ui;padding:2px 8px}
@@ -225,10 +225,10 @@ body.full {background:linear-gradient(var(--panel,#15112d),var(--panel,#15112d))
 :where(html.ls-mobile) #page[data-layout=immersive] .has+#headText #entryName {grid-area:1/1/2/3;position:relative;margin:80px 0 12px;color:white;background:linear-gradient(transparent,#0003)}
 :where(html.ls-mobile) #page[data-layout] #entryHead {--columns:repeat(2,minmax(0,1fr));grid-template-columns:var(--columns);column-gap:7px}
 :where(html.ls-mobile) #page #hero, :where(html.ls-mobile) #page #entryHead .switch {grid-column:1/-1}
-:where(html.ls-mobile) #page #entryHead #headText :is(#powerBtn,#draft,.switch button) {pointer-events:auto;color:inherit;text-shadow:none;background:var(--surface);white-space:normal;padding:5px;font-size:14px}
+:where(html.ls-mobile) #page #entryHead #headText :is(#powerBtn,#favoriteBtn,.switch button) {pointer-events:auto;color:inherit;text-shadow:none;background:var(--surface);white-space:normal;padding:5px;font-size:14px}
 :where(html.ls-mobile) #page #entryHead #headText {color:inherit;text-shadow:none}
-:where(html.ls-mobile) #page #entryHead #headText .switch button.on, :where(html.ls-mobile) #page #entryHead #draft[aria-pressed=true] {border-color:var(--accent);background:var(--highlight)}
-:where(html.ls-mobile) #powerBtn, :where(html.ls-mobile) #draft {margin:8px 0 0;width:100%}
+:where(html.ls-mobile) #page #entryHead #headText .switch button.on, :where(html.ls-mobile) #page #entryHead #favoriteBtn[aria-pressed=true] {border-color:var(--accent);background:var(--highlight)}
+:where(html.ls-mobile) #powerBtn, :where(html.ls-mobile) #favoriteBtn {margin:8px 0 0;width:100%}
 :where(html.ls-mobile) .switch {display:grid;grid-template-columns:2fr 3fr}
 :where(html.ls-mobile) input, :where(html.ls-mobile) select, :where(html.ls-mobile) #desc {font-size:16px}
 :where(html.ls-mobile) #q {height:44px}
@@ -262,4 +262,20 @@ body.writing footer {padding:5px 12px}
 :where(html.ls-mobile) .choices button {min-height:32px}
 :where(html.ls-mobile) .find label {width:44px}
 :where(html.ls-mobile) #backList {padding-left:0;font-size:16px}
-:where(html.ls-mobile) #page #entryHead #headText #draft[aria-pressed=true] {border-color:var(--accent);background:var(--highlight)}
+:where(html.ls-mobile) #page #entryHead #headText #favoriteBtn[aria-pressed=true] {border-color:var(--accent);background:var(--highlight)}
+
+.favorites>summary:after {order:-1;flex:none;color:var(--accent)}
+.favorites>summary:before {order:-2}
+.favorites>summary span {padding-right:10px}
+.statusControls {display:contents}
+html:not(.ls-mobile) #headText {display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+html:not(.ls-mobile) #headText>.row {display:contents}
+html:not(.ls-mobile) #entryName {flex:1 0 100%;width:100%;min-width:0}
+html:not(.ls-mobile) #headText .switch {margin:0}
+html:not(.ls-mobile) .statusControls {order:1;margin-left:auto;display:flex;align-items:center;pointer-events:auto}
+html:not(.ls-mobile) #entryHead #headText .statusControls button {background:none;border:0}
+html:not(.ls-mobile) #entryHead #headText .statusControls button:hover {background:var(--highlight)}
+html:not(.ls-mobile) #entryHead #headText #favoriteBtn {order:-1;font-size:0;gap:0;min-width:36px}
+html:not(.ls-mobile) #favoriteBtn:before {width:15px;height:20px;filter:drop-shadow(0 1px 2px #0006)}
+html:not(.ls-mobile) #entryHead #headText #powerBtn {padding-right:0}
+html:not(.ls-mobile) .statusControls:before {content:'';height:19px;border-left:1px solid currentColor;opacity:.5;margin:0 4px}
