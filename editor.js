@@ -2,6 +2,15 @@
 const language=new URLSearchParams(location.search).get('lang')==='en'?'en':'ru';
 document.documentElement.lang=language;
 const english={
+    '‹ Оглавление':'‹ Contents','Действия':'Actions','На весь экран':'Full screen','Свернуть':'Collapse',
+    'Сортировка':'Sort','Ручной порядок':'Manual order','А → Я':'A → Z','Я → А':'Z → A',
+    'Сначала новые':'Newest first','Сначала старые':'Oldest first','Фильтр':'Filter','Все записи':'All entries',
+    'Включённые':'Enabled','Выключенные':'Disabled','Черновики':'Drafts','Без изображения':'No image',
+    'Без ключей':'No keys','Готово':'Done','Развернуть текст':'Expand text','Форматирование':'Formatting',
+    'Жирный':'Bold','Курсив':'Italic','Зачёркнутый':'Strikethrough','Маркер':'Highlight','Заголовок':'Heading',
+    'Подзаголовок':'Subheading','Список':'List','Цитата':'Quote','Отменить ввод':'Undo typing',
+    'Включённых постоянных записей':'Enabled constant entries','Оценка до применения лимитов':'Estimate before budget limits',
+    'Поиск':'Search','Описание книги':'Book description','Раскрыть описание':'Show description', 
     'Обложки записей':'Entry covers','Иммерсивный':'Immersive','Классический':'Classic','Компактный':'Compact',
     "Оформление": "Appearance",
     "Для всех лорбуков этого аккаунта": "Applies to all lorebooks in this account",
@@ -140,9 +149,20 @@ window.initStudio = (api, world, selected) => {
         g.ids.push(...remaining);
     }
     bookName.textContent = api.name;
-    desc.value = meta.desc || '';
+    desc.value = desc.title = meta.desc || '';
+    const readNote=el('button');
+    readNote.textContent='⤢';
+    readNote.title=tr('Раскрыть описание');
+    readNote.onclick=()=>showNote(desc.value);
+    desc.after(readNote);
+    const checkNote=()=>readNote.hidden=desc.scrollWidth<=desc.clientWidth;
+    new ResizeObserver(checkNote).observe(desc.parentElement);
+    desc.addEventListener('input',checkNote);
+    if(mobile.matches && selected!=null && entries[selected]) expandFrame(true);
     displayImage(cover,meta.cover,meta.coverCrop);
+    document.body.classList.add('entry');
     show(entries[selected] ? String(selected) : groups.flatMap(g=>g.ids)[0]);
+    if(selected==null) openList();
 };
 
 // Count each distinct text only once per open book. Discard stale calculations.
@@ -151,11 +171,14 @@ let revision = 0, timer;
 function measure() {
     const rev = ++revision;
     clearTimeout(timer);
-    const texts = Object.values(entries).map(x => x.content || '');
+    const records = Object.values(entries);
+    const texts = records.map(x => x.content || '');
+    fixedTokens.replaceChildren(indicator(1),'…');
     const current = e()?.content || '';
+    fixedTokens.title='';
     for (const key of cache.keys()) if (!texts.includes(key)) cache.delete(key);
     total.textContent = tr('Токенов: …');
-    count.textContent = '…';
+    writingCount.textContent = count.textContent = '…';
     async function tokens(text) {
         if (!text) return 0;
         if (!cache.has(text)) {
@@ -169,29 +192,51 @@ function measure() {
         try {
             const n = await tokens(current);
             if (rev !== revision) return;
-            count.textContent = n.toLocaleString(language)+tr(' ток.');
-            let sum = 0;
-            for (const text of texts) {
+            writingCount.textContent = count.textContent = n.toLocaleString(language)+tr(' ток.');
+            let sum = 0, fixed=0, active=0;
+            for (const [i,text] of texts.entries()) {
                 if (rev !== revision) return;
-                sum += await tokens(text);
+                const size=await tokens(text);
+                sum += size;
+                if(records[i].constant && !records[i].disable){fixed+=size; active++}
             }
-            if (rev === revision) total.textContent = tr('Токенов: ')+sum.toLocaleString(language);
+            if (rev !== revision) return;
+            fixedTokens.replaceChildren(indicator(1),fixed.toLocaleString(language));
+            fixedTokens.title=tr('Включённых постоянных записей')+': '+active+' · '+(sum?Math.round(fixed*100/sum):0)+'% · '+tr('Оценка до применения лимитов');
+            total.textContent = tr('Токенов: ')+sum.toLocaleString(language);
         } catch {
-            if (rev === revision) total.textContent = count.textContent = tr('Подсчёт недоступен');
+            if (rev === revision) fixedTokens.textContent = total.textContent = writingCount.textContent = count.textContent = tr('Подсчёт недоступен');
         }
     },250);
 }
 
+function matchesFilter(id,x) {
+    switch(filterBy.value){
+        case 'enabled': return !x.disable;
+        case 'disabled': return !!x.disable;
+        case 'always': return !!x.constant;
+        case 'keys': return !x.constant && !x.vectorized;
+        case 'drafts': return !!meta.items[id]?.draft;
+        case 'noArt': return !meta.items[id]?.image;
+        case 'noKeys': return !x.key?.length;
+        default: return true;
+    }
+}
 function tree() {
+    const scroll=list.scrollTop, sort=sorting.value;
+    const collator=new Intl.Collator(language,{numeric:true,sensitivity:'base'});
+    const filtering=!!(q.value.trim() || filterBy.value);
     const term = q.value.trim().toLowerCase();
     stats.textContent = tr('Записей: ')+Object.keys(entries).length+tr(' · Категорий: ')+groups.length;
     list.replaceChildren();
     groups.forEach((g,j) => {
         const ids = g.ids.filter(id => {
             const x = entries[id];
-            return [x.comment,...x.key,x.content].join(' ').toLowerCase().includes(term);
+            return matchesFilter(id,x) && [x.comment,...x.key,x.content].join(' ').toLowerCase().includes(term);
         });
-        if (term && !ids.length) return;
+        if (filtering && !ids.length) return;
+        if(sort==='az'||sort==='za') ids.sort((a,b)=>(sort==='az'?1:-1)*collator.compare(entries[a].comment||'',entries[b].comment||''));
+        if(sort==='new'||sort==='old') ids.sort((a,b)=>(sort==='new'?-1:1)*((meta.items[a]?.createdAt||0)-(meta.items[b]?.createdAt||0)||Number(a)-Number(b)));
         const d=el('details'), s=el('summary'), num=el('span');
         s.textContent=groupLabel(g);
         num.textContent=ids.length;
@@ -203,8 +248,8 @@ function tree() {
         edit.onclick=ev=>{ev.preventDefault();ev.stopPropagation();editGroup(j)};
         s.append(num,edit);
         d.append(s);
-        d.open=!!term || opened.has(j);
-        s.onclick=()=>{if(!term) d.open ? opened.delete(j) : opened.add(j)};
+        d.open=filtering || opened.has(j);
+        s.onclick=()=>{if(!filtering) d.open ? opened.delete(j) : opened.add(j)};
         d.ondragover=v=>{v.preventDefault();s.className='drop'};
         d.ondragleave=()=>s.className='';
         d.ondrop=v=>{v.preventDefault();if(drag!=null) move(drag,j);drag=null};
@@ -229,6 +274,7 @@ function tree() {
         list.append(d);
     });
     if(!list.children.length) list.textContent=tr('Совпадений нет');
+    list.scrollTop=scroll;
 }
 function categories() {
     cat.replaceChildren(...options());
@@ -247,14 +293,13 @@ gf.onsubmit=v=>{
     if(!name || groups.some(g=>g.name===name)) return gn.select();
     groups.push({name,ids:[]});
     lastGroup=groups.length-1;
-    gn.value=q.value='';
+    gn.value=q.value=filterBy.value='';
     gf.hidden=true;
     opened.add(lastGroup);
     categories();tree();save();
     list.scrollTop=list.scrollHeight;
 };
 function newRecord() {
-    side.classList.remove('show');
     dest.replaceChildren(...options());
     dest.value=lastGroup ?? Math.max(0,idx(cur));
     createDlg.showModal();
@@ -266,7 +311,9 @@ function add(j,copy=false) {
     if(copy) {
         entries[id]={...structuredClone(e()),uid:fresh.uid,comment:e().comment+tr(' (копия)')};
         meta.items[id]=structuredClone(detailsFor(cur));
-    } else meta.items[id]={draft:true};
+    } else meta.items[id]={};
+    meta.items[id].createdAt=Date.now();
+    filterBy.value="";
     lastGroup=null;
     groups[j].ids.push(id);
     q.value='';
@@ -284,17 +331,19 @@ function removeCurrent(){
     show(a[0] ?? groups.flatMap(g=>g.ids)[0]);
     save();
 }
-function toggle(id){entries[id].disable=!entries[id].disable;statusLabel();tree();save()}
+function toggle(id){entries[id].disable=!entries[id].disable;statusLabel();tree();measure();save()}
 function statusLabel(){
     powerBtn.textContent=e().disable?tr('Выключена'):tr('Включена');
     powerBtn.classList.toggle('off',!!e().disable);
     draft.textContent=meta.items[cur]?.draft?tr('Черновик'):tr('В черновики');
+    powerBtn.setAttribute('aria-pressed',String(!e().disable));
+    draft.setAttribute('aria-pressed',String(!!meta.items[cur]?.draft));
     draft.title=tr('Отметка для себя. Не влияет на активацию');
 }
 function mode(v){
     e().constant=v;
     e().vectorized=false;
-    renderMode();tree();save();
+    renderMode();tree();measure();save();
 }
 function renderMode(){
     const v=e().constant;
@@ -333,8 +382,9 @@ function show(id){
         chips();renderMode();
         displayImage(hero,meta.items[cur]?.image,meta.items[cur]?.crop);
         page.scrollTop=0;
-        side.classList.remove('show');
+        openEntry();
     }
+    if(!e()) openList();
     tree();measure();
 }
 function targetBook(){
@@ -490,7 +540,7 @@ function preview(book,id,img,file,crop){
     draftImage={book,id,img,file};
     cropTitle.textContent=book?tr('Обложка лорбука'):tr('Изображение записи');
     if(!cropDialog.open) cropDialog.showModal();
-    const ratio=book?cover.clientWidth/cover.clientHeight:hero.clientWidth/(hero.classList.contains('has')?hero.clientHeight:page.dataset.layout==='immersive'?Math.max(290,Math.min(410,innerHeight*.34)):Math.max(145,Math.min(255,innerHeight*.22)));
+    const ratio=book?cover.clientWidth/cover.clientHeight:hero.clientWidth/(hero.classList.contains('has')?hero.clientHeight:page.dataset.layout==='immersive'?(mobile.matches?Math.max(160,Math.min(205,innerWidth*.43)):Math.max(290,Math.min(410,innerHeight*.34))):Math.max(145,Math.min(255,innerHeight*.22)));
     cropView.style.aspectRatio=String(ratio);
     cropView.style.width=Math.min(book?310:620,Math.max(120,innerHeight-230)*ratio)+'px';
     installImage(cropView,img,crop);
@@ -645,6 +695,120 @@ appearanceForm.onsubmit=event=>{
     page.dataset.layout=settings.layout;
     tree();
     if(e()) renderMode();
+    measure();
     appearanceDialog.close();
     if(uiLanguage.value!==language) bridge.switchLanguage(uiLanguage.value,cur);
 };
+
+// Navigation stays in this frame so the search, category state and unsaved edits survive.
+const mobile = matchMedia('(max-width:780px)');
+const searchHint=q.placeholder;
+function syncSearchHint(){q.placeholder=mobile.matches ? tr('Поиск') : searchHint}
+syncSearchHint();
+let savedScroll=0, wasExpanded=false, pagePosition=0;
+function menu(open){
+    page.classList.toggle('actionsOpen',open);
+    more.setAttribute('aria-expanded',String(open));
+}
+function openList(){
+    menu(false);
+    document.body.classList.remove('entry');
+    if(mobile.matches) list.scrollTop=savedScroll;
+}
+function openEntry(){
+    if(mobile.matches && !document.body.classList.contains('entry')){
+        savedScroll=list.scrollTop;
+        if(navigator.userActivation.isActive) expandFrame(true);
+    }
+    document.body.classList.add('entry');
+    menu(false);
+}
+backList.onclick=openList;
+more.onclick=()=>menu(!page.classList.contains('actionsOpen'));
+function expandFrame(on){
+    const expanded=bridge?.expand?.(on) || false;
+    document.body.classList.toggle("full",expanded);
+    stretch.textContent=expanded?'×':'⤢';
+    stretch.setAttribute('aria-label',tr(expanded?'Свернуть':'На весь экран'));
+}
+stretch.onclick=()=>expandFrame(!bridge.expanded?.());
+mobile.onchange=()=>{
+    syncSearchHint();
+    if(!mobile.matches && !document.body.classList.contains('writing')) expandFrame(false);
+    if(!e()) openList();
+};
+function writing(on){
+    if(on){
+        wasExpanded=bridge.expanded?.();
+        pagePosition=page.scrollTop;
+        writingName.textContent=e().comment || tr('Без названия');
+        document.body.classList.add('writing');
+        expandFrame(true);
+        bodyText.focus({preventScroll:true});
+    } else {
+        bodyText.blur();
+        document.body.classList.remove('writing');
+        if(!wasExpanded || !mobile.matches) expandFrame(false);
+        page.scrollTop=pagePosition;
+        expandText.focus({preventScroll:true});
+    }
+}
+expandText.onclick=()=>writing(true);
+done.onclick=()=>writing(false);
+document.addEventListener('keydown',ev=>{
+    if(document.querySelector('dialog[open]')) return;
+    if(ev.key==='Escape'){
+        if(document.body.classList.contains('writing')) writing(false);
+        else if(mobile.matches && document.body.classList.contains('entry')) openList();
+        else if(bridge.expanded?.()) expandFrame(false);
+    }
+    if(ev.target===bodyText && (ev.ctrlKey||ev.metaKey) && ['b','i'].includes(ev.key.toLowerCase())){
+        ev.preventDefault();
+        formatBar.children[ev.key.toLowerCase()==='b'?0:1].click();
+    }
+});
+// Use the native undo stack. Only Markdown text goes into World Info.
+formatBar.onmousedown=ev=>ev.preventDefault();
+formatBar.onclick=ev=>{
+    const button=ev.target.closest('button');
+    if(!button) return;
+    bodyText.focus({preventScroll:true});
+    if(button===undoText){document.execCommand('undo');return}
+    const {wrap,prefix}=button.dataset, text=bodyText.value;
+    let a=bodyText.selectionStart,b=bodyText.selectionEnd, value, start,end;
+    if(prefix){
+        a=a ? text.lastIndexOf('\n',a-1)+1 : 0;
+        const lines=text.slice(a,b).split('\n');
+        const remove=lines.every(line=>line.startsWith(prefix));
+        value=lines.map(line=>remove?line.slice(prefix.length):prefix+line).join('\n');
+        start=end=a+value.length;
+    }else{
+        const remove=a>=wrap.length && text.slice(a-wrap.length,a)===wrap && text.startsWith(wrap,b);
+        value=text.slice(a,b);
+        if(remove){a-=wrap.length;b+=wrap.length}
+        else value=wrap+value+wrap;
+        start=a+(remove?0:wrap.length);
+        end=a+value.length-(remove?0:wrap.length);
+    }
+    bodyText.setSelectionRange(a,b);
+    if(!document.execCommand('insertText',false,value)){
+        bodyText.setRangeText(value,a,b);
+        bodyText.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    bodyText.setSelectionRange(start,end);
+};
+desc.addEventListener('input',()=>desc.title=desc.value);
+desc.addEventListener('focus',()=>desc.title=desc.value);
+fixedTokens.onclick=()=>showNote(fixedTokens.title);
+function showNote(text){
+    if(!text) return;
+    const dialog=el('dialog'),button=el('button'),note=el('div');
+    note.textContent=text;
+    note.style.overflowWrap='anywhere';
+    button.textContent=tr('Готово');
+    button.onclick=()=>dialog.close();
+    dialog.onclose=()=>dialog.remove();
+    dialog.append(note,button);
+    document.body.append(dialog);
+    dialog.showModal();
+}

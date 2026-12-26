@@ -191,6 +191,19 @@ function connect(name,world,frame) {
     }
     const api={
         name, frame, change, flush, image, put,
+        expanded:()=>frame.hasAttribute('popover'),
+        expand(on){
+            if(!frame.showPopover || !frame.isConnected || frame.hidden) return false;
+            if(on && !frame.hasAttribute('popover')){
+                frame.setAttribute('popover','manual');
+                frame.showPopover();
+                fitFrame();
+            }else if(!on && frame.hasAttribute('popover')){
+                if(frame.matches(':popover-open')) frame.hidePopover();
+                frame.removeAttribute('popover');
+            }
+            return frame.hasAttribute('popover');
+        },
         async switchLanguage(next,id) {
             await flush();
             if(session!==api) return;
@@ -236,6 +249,7 @@ function connect(name,world,frame) {
             back.className='menu_button';
             back.style.width='auto';
             pane.append(back,block[0]);
+            api.expand(false);
             frame.before(pane);
             frame.hidden=true;
             block.find('.inline-drawer').first().trigger('inline-drawer-toggle');
@@ -321,8 +335,16 @@ async function refresh(selected) {
             refresh();
         }
     };
-    frame.src=new URL('./editor.html?v=1.6.0&lang='+language(),import.meta.url).href;
+    frame.src=new URL('./editor.html?v=2.0.0&lang='+language(),import.meta.url).href;
     byId('world_popup_entries_list').before(frame);
+}
+
+// An iframe sees its layout viewport, not the space left by the parent keyboard.
+function fitFrame(){
+    const frame=byId('ls-frame'), view=window.visualViewport;
+    if(!frame?.hasAttribute('popover') || !view || view.scale!==1) return;
+    frame.style.setProperty('--ls-height',view.height+'px');
+    frame.style.setProperty('--ls-top',view.offsetTop+'px');
 }
 
 function install() {
@@ -348,6 +370,7 @@ function install() {
         #WorldInfo.ls-editing #world_popup_entries_list,
         #ls-frame[hidden] {display:none!important}
         #ls-frame, #ls-native {width:100%;height:calc(100dvh - 270px);flex:1 1 auto;min-height:290px;border:0;margin-top:8px;overflow:auto}
+        #ls-frame[popover] {position:fixed;inset:var(--ls-top,0px) 0 auto;margin:0;padding:0;width:100%;height:var(--ls-height,100dvh);min-height:0;max-height:none;max-width:none;background:Canvas}
         #WorldInfo.ls-editing #world_popup {display:flex;flex-direction:column;flex:1;min-height:0}
         #WorldInfo.ls-editing #wi-holder {min-height:0}
     `;
@@ -385,6 +408,8 @@ function install() {
     document.addEventListener('transitionend',sync,true);
     document.addEventListener('load',sync,true);
     window.addEventListener('resize',sync);
+    window.visualViewport?.addEventListener('resize',fitFrame);
+    window.visualViewport?.addEventListener('scroll',fitFrame);
     window.addEventListener('beforeunload',event=>{
         if(session?.dirty()){event.preventDefault();event.returnValue=''}
     });

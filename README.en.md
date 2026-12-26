@@ -6,6 +6,16 @@ Edit lorebooks inside SillyTavern’s **World Info** panel. Browse categories, s
 
 ![Editing a sample lorebook in English](screenshots/studio-en.png)
 
+## Mobile layout and editor 2.0
+
+Panels up to 780 pixels wide start with the contents list. Tap ⤢ in the header to expand Studio or open an entry. Use + to add entries or categories. Inside an entry, ••• opens category selection and entry actions. Return to Contents and tap × to collapse Studio.
+
+On desktop and mobile, ⤢ beside Content expands the text editor. Done returns to the entry. Autosave stays active. The toolbar inserts Markdown for bold (Ctrl+B), italics (Ctrl+I), strikethrough, highlights (`==…==`), headings, lists and quotes. Markup stays visible and is included in the prompt.
+
+Sorting and filtering beside search only affect the display within categories. Older entries without creation dates use UID as an approximation of creation order. New entries start without a draft label.
+
+The count next to the constant activation icon sums enabled constant entries before budget limits. Tap it for the entry count and token share.
+
 ## Language and icons
 
 Click the gear next to the book title. Under **Язык / Language**, choose **English** and click **Сохранить** (Save). Studio defaults to Russian and remembers your choice across all books in your account. Your entries and category names stay as written. Native World Info controls and advanced settings follow SillyTavern’s language.

@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><title>Lorebook Studio</title>
-<link rel="stylesheet" href="editor.css?v=1.6.0">
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lorebook Studio</title>
+<link rel="stylesheet" href="editor.css?v=2.0.0">
 <body>
 <dialog id="appearanceDialog" aria-labelledby="appearanceTitle">
 <form id="appearanceForm">
@@ -67,7 +67,17 @@
 <button id=copyBtn onclick="transfer(true)">Дублировать</button>
 <button id=sendBtn class=primary onclick="transfer()">Перенести</button>
 </dialog>
-<button id=burger onclick="side.classList.toggle('show')">Оглавление</button>
+<dialog id=chooseAdd>
+<button onclick="chooseAdd.close();newRecord()">Новая запись</button>
+<button onclick="chooseAdd.close();gf.hidden=false;gn.focus()">Новая категория</button>
+<button onclick="chooseAdd.close()">Отмена</button>
+</dialog>
+<header id=mobileBar class=row>
+<strong id=studioTitle>Lorebook Studio</strong>
+<button id=backList>‹ Оглавление</button>
+<button id=more class=push aria-label="Действия" aria-expanded="false">•••</button>
+<button id=stretch class=push aria-label="На весь экран">⤢</button>
+</header>
 <main>
 <aside id=side>
 <div class=row>
@@ -83,11 +93,19 @@
 <input id=desc placeholder="Добавить описание" aria-label="Описание книги" oninput="meta.desc=this.value;save()">
 <br>
 <small id=stats>
-</small> · <small id=total title="Сумма содержимого всех записей, включая отключённые. Не расход текущего запроса.">
-</small>
+</small><br><small id=total title="Сумма содержимого всех записей, включая отключённые. Не расход текущего запроса.">
+</small> · <small id=fixedTokens></small>
 </div>
 </div>
-<input class=search id=q placeholder="Поиск по названию, ключам и тексту" oninput="tree()">
+<div class="row find"><input class=search id=q placeholder="Поиск по названию, ключам и тексту" oninput="tree()">
+<label>⇅<select id=sorting aria-label="Сортировка" onchange="tree()">
+<option value="">Ручной порядок</option><option value=az>А → Я</option><option value=za>Я → А</option>
+<option value=new>Сначала новые</option><option value=old>Сначала старые</option></select></label>
+<label><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4H21L14 12V20L10 18V12Z"/></svg><select id=filterBy aria-label="Фильтр" onchange="tree()">
+<option value="">Все записи</option><option value=enabled>Включённые</option><option value=disabled>Выключенные</option>
+<option value=always>Всегда в контексте</option><option value=keys>По ключам</option><option value=drafts>Черновики</option>
+<option value=noArt>Без изображения</option><option value=noKeys>Без ключей</option></select></label></div>
+<button id=fab aria-label="Создать" onclick="chooseAdd.showModal()">+</button>
 <div class="row tools">
 <button onclick="gf.hidden=false;gn.focus()">Новая категория</button>
 <button onclick="newRecord()">Новая запись</button>
@@ -147,8 +165,20 @@
 <input id=kw placeholder="Ключ + Enter" onblur="commit()">
 </div>
 </div>
-<div class="label row">Содержание <small class=push id=count>
+<div class="row" id=writingBar><strong id=writingName></strong><button class="primary push" id=done>Готово</button></div>
+<div class="label row" id=contentLabel>Содержание <small class=push id=count>
 </small>
+<button id=expandText aria-label="Развернуть текст">⤢</button></div>
+<div id=formatBar role=toolbar aria-label="Форматирование">
+<button data-wrap="**" title="Жирный"><b>B</b></button>
+<button data-wrap="*" title="Курсив"><i>I</i></button>
+<button data-wrap="~~" title="Зачёркнутый"><s>S</s></button>
+<button data-wrap="==" title="Маркер">▰</button>
+<button data-prefix="# " title="Заголовок">H1</button>
+<button data-prefix="## " title="Подзаголовок">H2</button>
+<button data-prefix="- " title="Список">☷</button>
+<button data-prefix="&gt; " title="Цитата">❝</button>
+<button id=undoText title="Отменить ввод">↶</button>
 </div>
 <textarea class=box id=bodyText oninput="e().content=this.value;measure();save()">
 </textarea>
@@ -156,11 +186,11 @@
 </section>
 <footer>
 <button hidden id="copyOld">Копировать старые картинки на диск</button>
-<small id=state>
+<small id=writingCount></small><small id=state>
 </small>
 <button class=push onclick="bridge.flush()">Сохранить</button>
 </footer>
 </article>
 </main>
-<script src="editor.js?v=1.6.0"></script>
+<script src="editor.js?v=2.0.0"></script>
 </body></html>
