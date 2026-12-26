@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lorebook Studio</title>
-<link rel="stylesheet" href="editor.css?v=2.1.0">
+<link rel="stylesheet" href="editor.css?v=2.2.0">
 <body>
 <dialog id="appearanceDialog" aria-labelledby="appearanceTitle">
 <form id="appearanceForm">
@@ -179,9 +179,9 @@
 <button data-prefix="- " title="Список">☷</button>
 <button data-prefix="&gt; " title="Цитата">❝</button>
 <button id=undoText title="Отменить ввод">↶</button>
+<button id=sourceMode title="Исходный Markdown" aria-label="Исходный Markdown" aria-pressed="false">&lt;/&gt;</button>
 </div>
-<textarea class=box id=bodyText oninput="e().content=this.value;measure();save()">
-</textarea>
+<div class=box id=bodyText></div>
 <button id=advanced onclick="bridge.advanced(cur)">Расширенные настройки ›</button>
 </section>
 <footer>
@@ -192,5 +192,7 @@
 </footer>
 </article>
 </main>
-<script src="editor.js?v=2.1.0"></script>
+<script src="markdown-vendor.js?v=2.2.0"></script>
+<script src="markdown.js?v=2.2.0"></script>
+<script src="editor.js?v=2.2.0"></script>
 </body></html>

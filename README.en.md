@@ -14,7 +14,7 @@ Use the bookmark in an entry to pin it. Favorites appear above the categories an
 
 Phones, tablets, SillyTavern windows up to 1000 pixels wide and panels up to 780 pixels wide start with the contents list. Tap ⤢ in the header to expand Studio or open an entry. Use + to add entries or categories. Inside an entry, ••• opens category selection and entry actions. Return to Contents and tap × to collapse Studio.
 
-On desktop and mobile, ⤢ beside Content expands the text editor. Done returns to the entry. Autosave stays active. The toolbar inserts Markdown for bold (Ctrl+B), italics (Ctrl+I), strikethrough, highlights (`==…==`), headings, lists and quotes. Markup stays visible and is included in the prompt.
+On desktop and mobile, ⤢ beside Content expands the text editor. Done returns to the entry. Autosave stays active. The toolbar inserts Markdown for bold (Ctrl+B), italics (Ctrl+I), strikethrough, highlights (`==…==`), headings, lists and quotes. Formatting is displayed inline by default. Toggle `</>` to inspect or edit the source without converting the document. World Info retains the Markdown including delimiters. HTML is treated as text. CodeMirror and Lezer are bundled locally (see THIRD_PARTY.txt).
 
 Sorting and filtering beside search only affect the display within categories. Older entries without creation dates use UID as an approximation of creation order.
 

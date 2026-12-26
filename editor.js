@@ -2,6 +2,7 @@
 const language=new URLSearchParams(location.search).get('lang')==='en'?'en':'ru';
 document.documentElement.lang=language;
 const english={
+    'Исходный Markdown':'Markdown source',
     '‹ Оглавление':'‹ Contents','Действия':'Actions','На весь экран':'Full screen','Свернуть':'Collapse',
     'Сортировка':'Sort','Ручной порядок':'Manual order','А → Я':'A → Z','Я → А':'Z → A',
     'Сначала новые':'Newest first','Сначала старые':'Oldest first','Фильтр':'Filter','Все записи':'All entries',
@@ -402,7 +403,7 @@ function show(id,fromFavorites=false){
         if(!fromFavorites) opened.add(idx(cur));
         categories();statusLabel();
         entryName.value=e().comment || '';
-        bodyText.value=e().content || '';
+        markdownEditor.load(e().content || '');
         chips();renderMode();
         displayImage(hero,meta.items[cur]?.image,meta.items[cur]?.crop);
         page.scrollTop=0;
@@ -763,7 +764,7 @@ function syncStudioLayout(){
     document.documentElement.classList.toggle('ls-mobile',next);
     syncSearchHint();
     if(!entries || document.body.classList.contains('writing')) return;
-    if(next && ![bodyText,entryName,kw].includes(document.activeElement)) openList();
+    if(next && !bodyText.contains(document.activeElement) && ![entryName,kw].includes(document.activeElement)) openList();
     if(!next) expandFrame(false);
 }
 narrowPanel.addEventListener('change',syncStudioLayout);
@@ -774,9 +775,9 @@ function writing(on){
         writingName.textContent=e().comment || tr('Без названия');
         document.body.classList.add('writing');
         expandFrame(true);
-        bodyText.focus({preventScroll:true});
+        markdownEditor.focus();
     } else {
-        bodyText.blur();
+        markdownEditor.blur();
         document.body.classList.remove('writing');
         if(!wasExpanded || !mobile.matches) expandFrame(false);
         page.scrollTop=pagePosition;
@@ -792,41 +793,16 @@ document.addEventListener('keydown',ev=>{
         else if(mobile.matches && document.body.classList.contains('entry')) openList();
         else if(bridge.expanded?.()) expandFrame(false);
     }
-    if(ev.target===bodyText && (ev.ctrlKey||ev.metaKey) && ['b','i'].includes(ev.key.toLowerCase())){
+    if(bodyText.contains(ev.target) && (ev.ctrlKey||ev.metaKey) && ['b','i'].includes(ev.key.toLowerCase())){
         ev.preventDefault();
         formatBar.children[ev.key.toLowerCase()==='b'?0:1].click();
     }
 });
-// Use the native undo stack. Only Markdown text goes into World Info.
-formatBar.onmousedown=ev=>ev.preventDefault();
-formatBar.onclick=ev=>{
-    const button=ev.target.closest('button');
-    if(!button) return;
-    bodyText.focus({preventScroll:true});
-    if(button===undoText){document.execCommand('undo');return}
-    const {wrap,prefix}=button.dataset, text=bodyText.value;
-    let a=bodyText.selectionStart,b=bodyText.selectionEnd, value, start,end;
-    if(prefix){
-        a=a ? text.lastIndexOf('\n',a-1)+1 : 0;
-        const lines=text.slice(a,b).split('\n');
-        const remove=lines.every(line=>line.startsWith(prefix));
-        value=lines.map(line=>remove?line.slice(prefix.length):prefix+line).join('\n');
-        start=end=a+value.length;
-    }else{
-        const remove=a>=wrap.length && text.slice(a-wrap.length,a)===wrap && text.startsWith(wrap,b);
-        value=text.slice(a,b);
-        if(remove){a-=wrap.length;b+=wrap.length}
-        else value=wrap+value+wrap;
-        start=a+(remove?0:wrap.length);
-        end=a+value.length-(remove?0:wrap.length);
-    }
-    bodyText.setSelectionRange(a,b);
-    if(!document.execCommand('insertText',false,value)){
-        bodyText.setRangeText(value,a,b);
-        bodyText.dispatchEvent(new Event('input',{bubbles:true}));
-    }
-    bodyText.setSelectionRange(start,end);
-};
+const markdownEditor=createMarkdownEditor(bodyText,formatBar,tr('Содержание'),text=>{
+    e().content=text;
+    measure();
+    save();
+});
 desc.addEventListener('input',()=>desc.title=desc.value);
 desc.addEventListener('focus',()=>desc.title=desc.value);
 fixedTokens.onclick=()=>showNote(fixedTokens.title);
